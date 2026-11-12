@@ -1,6 +1,10 @@
 "use client";
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { clarityEvent } from "../lib/clarity";
+import { clarityEvent, claritySet } from "../lib/clarity";
+import { kargoFirmasiCoz, type KargoFirmasi } from "../lib/indirim";
+
+// Sepette seçilen kargo firması ödeme adımına bu anahtarla taşınır (12 Kas 2026).
+const KARGO_ANAHTARI = "evemama_kargo";
 
 interface CartItem {
   id: number;
@@ -25,6 +29,8 @@ interface CartContextType {
   totalItems: number;
   totalPrice: number;
   clearCart: () => void;
+  kargoFirmasi: KargoFirmasi;                  // sepette seçilir, ödeme adımına taşınır
+  setKargoFirmasi: (f: KargoFirmasi) => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -32,6 +38,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [yuklendi, setYuklendi] = useState(false);
+  const [kargoFirmasi, setKargoFirmasiState] = useState<KargoFirmasi>("surat");
 
   // Sayfa açılınca localStorage'dan yükle.
   // localStorage bir dış sistem ve SSR'da YOK → boş state ile başlayıp mount'tan
@@ -42,6 +49,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       const kayitli = localStorage.getItem("evemama_sepet");
       if (kayitli) setItems(JSON.parse(kayitli));
+      const kargo = localStorage.getItem(KARGO_ANAHTARI);
+      if (kargo) setKargoFirmasiState(kargoFirmasiCoz(kargo));
     } catch {}
     setYuklendi(true);
   }, []);
@@ -86,8 +95,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }));
   };
 
+  const setKargoFirmasi = (f: KargoFirmasi) => {
+    setKargoFirmasiState(f);
+    try { localStorage.setItem(KARGO_ANAHTARI, f); } catch {}
+    claritySet("kargo-firmasi", f); // hangi oranda Yurtiçi seçiliyor
+  };
+
   const clearCart = () => {
     setItems([]);
+    // Sipariş bitince / sepet temizlenince kargo seçimi varsayılana (Sürat) döner.
+    setKargoFirmasiState("surat");
+    try { localStorage.removeItem(KARGO_ANAHTARI); } catch {}
     localStorage.removeItem("evemama_sepet");
     // KUPON DA TEMİZLENİR (2 Eyl 2026). Uygulanan kupon kodu
     // localStorage("evemama_kupon")'a yazılıyor ve sepet/ödeme sayfaları
@@ -103,7 +121,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const totalPrice = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
   return (
-    <CartContext.Provider value={{ items, addItem, removeItem, updateQuantity, sepetiDuzelt, totalItems, totalPrice, clearCart }}>
+    <CartContext.Provider value={{ items, addItem, removeItem, updateQuantity, sepetiDuzelt, totalItems, totalPrice, clearCart, kargoFirmasi, setKargoFirmasi }}>
       {children}
     </CartContext.Provider>
   );

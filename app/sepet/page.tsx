@@ -1,16 +1,17 @@
 "use client";
 import OdemeLogolari from "../components/OdemeLogolari";
+import KargoSecimi from "../components/KargoSecimi";
 import { useCart } from "../../context/CartContext";
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 import type { User } from "@supabase/supabase-js";
-import { KARGO, TUTAR_INDIRIMI, hesaplaIndirim, sepetAgirligiKg, kazanilacakPuan } from "../../lib/indirim";
+import { KARGO, TUTAR_INDIRIMI, hesaplaIndirim, kargoUcreti as kargoUcretiHesapla, sepetAgirligiKg, kazanilacakPuan } from "../../lib/indirim";
 import { clarityEvent, claritySet } from "../../lib/clarity";
 
 export default function Sepet() {
-  const { items, removeItem, updateQuantity, totalItems, totalPrice, clearCart } = useCart();
+  const { items, removeItem, updateQuantity, totalItems, totalPrice, clearCart, kargoFirmasi, setKargoFirmasi } = useCart();
   const [silindi, setSilindi] = useState<number | null>(null);
   const [eklendi, setEklendi] = useState<number | null>(null);
   const [kullanici, setKullanici] = useState<User | null>(null);
@@ -94,13 +95,17 @@ export default function Sepet() {
 
   // TEK KAYNAK indirim hesabı — server (api/odeme) ile AYNI saf fonksiyon.
   // EN AVANTAJLISI (kupon vs otomatik üst üste binmez) ve genelToplam burada.
+  const toplamKg = sepetAgirligiKg(items);
   const hesap = hesaplaIndirim({
     sepetTutari: totalPrice,
-    toplamAgirlikKg: sepetAgirligiKg(items),
+    toplamAgirlikKg: toplamKg,
     bonusTutar: bonusUygulanabilir ? bonus!.tutar : 0,
     kuponIndirimi: uygulananKupon ? uygulananKupon.indirim : 0,
+    kargoFirmasi, // seçilen firma (Yurtiçi seçilirse ücreti toplama eklenir)
   });
   const kargoUcreti = hesap.kargo;
+  // "Ücretsiz kargo" teşvikleri Sürat'e göre: ücretsiz seçenek o (Yurtiçi hep ücretli).
+  const suratUcreti = kargoUcretiHesapla("surat", totalPrice, toplamKg);
   const kuponKazandi = hesap.kuponKazandi;
   const indirimMiktari = hesap.indirimMiktari;
   const indirimAciklama = totalPrice >= TUTAR_INDIRIMI.ESIK_2 ? "10.000₺ üzeri alışveriş indirimi 🎉" : totalPrice >= TUTAR_INDIRIMI.ESIK_1 ? "5.000₺ üzeri alışveriş indirimi 🎁" : "";
@@ -177,7 +182,7 @@ export default function Sepet() {
         <Link href="/" style={{ fontSize: 13, color: "#E8845A", textDecoration: "none", fontWeight: 600 }}>← Devam</Link>
       </header>
 
-      {kargoUcreti > 0 ? (
+      {suratUcreti > 0 ? (
         <div style={{ background: "linear-gradient(135deg, #5C3D2E, #8B5E42)", padding: "12px 24px", textAlign: "center" }}>
           <div style={{ color: "white", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
             🚀 Ücretsiz kargo için <strong style={{ color: "#F4C09A", fontSize: 15 }}>₺{kargoyaKalan.toFixed(2)}</strong> daha alışveriş yap!
@@ -189,7 +194,7 @@ export default function Sepet() {
         </div>
       ) : (
         <div style={{ background: "linear-gradient(135deg, #8BAF8E, #5C8C60)", padding: "12px 24px", textAlign: "center", color: "white", fontSize: 13, fontWeight: 600 }}>
-          🎉 Tebrikler! Kargo ücretsiz! 🐾
+          {kargoFirmasi === "surat" ? "🎉 Tebrikler! Kargo ücretsiz! 🐾" : "🎉 Sürat Kargo ile kargo ücretsiz! 🐾"}
         </div>
       )}
 
@@ -328,16 +333,13 @@ export default function Sepet() {
             </div>
           )}
 
-          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16, fontSize: 14, color: "#5C3D2E" }}>
-            <span>Kargo</span>
-            <span style={{ color: kargoUcreti === 0 ? "#8BAF8E" : "#5C3D2E", fontWeight: kargoUcreti === 0 ? 700 : 400 }}>
-              {kargoUcreti === 0 ? "Ücretsiz 🎉" : `₺${kargoUcreti.toFixed(2)}`}
-            </span>
-          </div>
+          {/* Kargo firması: Sürat (₺1.000+ ücretsiz) / Yurtiçi (her 10 desi ₺100) —
+              seçim ödeme adımına taşınır (CartContext). */}
+          <KargoSecimi secili={kargoFirmasi} onSec={setKargoFirmasi} sepetTutari={totalPrice} toplamKg={toplamKg} />
 
-          {kargoUcreti > 0 && (
+          {suratUcreti > 0 && (
             <div style={{ background: "#FDF6EE", borderRadius: 12, padding: "10px 14px", marginBottom: 16, fontSize: 12, color: "#5C3D2E", textAlign: "center", border: "1.5px dashed #E8D5B7" }}>
-              🚀 <strong>₺{kargoyaKalan.toFixed(2)}</strong> daha ekle, kargo ücretsiz!
+              🚀 <strong>₺{kargoyaKalan.toFixed(2)}</strong> daha ekle, Sürat Kargo ücretsiz!
             </div>
           )}
 
