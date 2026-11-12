@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import * as crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import { kuponIndirimiHesapla } from "../kupon-dogrula/route";
-import { SADAKAT, hesaplaIndirim, sepetAgirligiKg } from "../../../lib/indirim";
+import { SADAKAT, hesaplaIndirim, kargoFirmasiCoz, sepetAgirligiKg } from "../../../lib/indirim";
 import { ELDEN_TESLIMAT, eldenUygun, teslimBilgisi } from "../../../lib/eldenTeslimat";
 import { hizAsildi, istekIp, telefonGecerli } from "../../../lib/fraudKoruma";
 import { ODEME_CALLBACK_URL } from "../../../lib/site";
@@ -234,7 +234,10 @@ export async function POST(req: NextRequest) {
 
   // TEK KAYNAK indirim hesabı — client (sepet/odeme) ile AYNI saf fonksiyon.
   // EN AVANTAJLISI (kupon vs otomatik üst üste binmez) ve genelToplam burada.
-  const hesap = hesaplaIndirim({ sepetTutari: basketTotal, toplamAgirlikKg: sepetAgirligiKg(items), bonusTutar, kuponIndirimi });
+  // Kargo firması (12 Kas 2026): istemcinin SEÇİMİ alınır, ÜCRETİ değil — ücret
+  // lib/indirim.ts kargoUcreti ile burada hesaplanır. Tanınmayan değer → Sürat.
+  const kargoFirmasi = kargoFirmasiCoz(body.kargoFirmasi);
+  const hesap = hesaplaIndirim({ sepetTutari: basketTotal, toplamAgirlikKg: sepetAgirligiKg(items), bonusTutar, kuponIndirimi, kargoFirmasi });
 
   // Kupon kazandıysa kupon harcanır (kod işaretlenir); değilse bonus (varsa)
   // harcanır. Hangisi → odeme_gecici'ye yazılır, odeme/sonuc'ta işaretlenir.
@@ -277,6 +280,8 @@ export async function POST(req: NextRequest) {
       adres: buyer.address,
       sehir: buyer.city,
       urunler: JSON.stringify(items),
+      kargo_firmasi: null, // elden teslim — kargo yok
+      kargo_ucreti: 0,
       gclid, // Ads çevrimdışı dönüşüm yüklemesi için (bkz. lib/gclid.ts)
       created_at: new Date().toISOString(),
     });
@@ -343,6 +348,8 @@ export async function POST(req: NextRequest) {
       adres: buyer.address,
       sehir: buyer.city,
       urunler: JSON.stringify(items),
+      kargo_firmasi: kargoFirmasi, // admin hangi firmayla göndereceğini görür
+      kargo_ucreti: hesap.kargo,
       gclid, // Ads çevrimdışı dönüşüm yüklemesi için (bkz. lib/gclid.ts)
       created_at: new Date().toISOString(),
     });
@@ -372,6 +379,7 @@ export async function POST(req: NextRequest) {
         toplam: kapidaToplam,
         komisyon,
         yontemEtiket: KAPIDA_ETIKET[secilenYontem],
+        kargoFirmasi,
       });
     } catch (e) { console.error("[odeme] kapida mail:", e); }
     console.log("[odeme] kapida siparis olusturuldu:", siparisNo, secilenYontem, "komisyon:", komisyon);
@@ -396,6 +404,8 @@ export async function POST(req: NextRequest) {
       adres: buyer.address,
       sehir: buyer.city,
       urunler: JSON.stringify(items),
+      kargo_firmasi: kargoFirmasi, // admin hangi firmayla göndereceğini görür
+      kargo_ucreti: hesap.kargo,
       gclid, // Ads çevrimdışı dönüşüm yüklemesi için (bkz. lib/gclid.ts)
       created_at: new Date().toISOString(),
     });
@@ -499,6 +509,8 @@ export async function POST(req: NextRequest) {
         toplam: parseFloat(paidPriceStr),
         ara_toplam: parseFloat(priceStr),
         urunler: JSON.stringify(items),
+        kargo_firmasi: kargoFirmasi, // callback/mutabakat siparişe taşır
+        kargo_ucreti: hesap.kargo,
         uye_email: uyeEmail, // null ise misafir → sadakat bonusu verilmez
         kullanilan_bonus_id: nihaiBonusId, // bonus yalnızca otomatik indirim kazandıysa harcanır
         kullanilan_kupon_kod: kullanilanKuponKod, // kupon avantajlıysa harcanır

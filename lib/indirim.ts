@@ -59,6 +59,38 @@ export function sepetAgirligiKg(kalemler: Array<{ name: string; quantity: number
   return kalemler.reduce((t, k) => t + urunAgirligiKg(k.name) * (k.quantity || 1), 0);
 }
 
+// ── Kargo firması seçimi (12 Kas 2026, kullanıcı kararı) ──────────────────
+// Müşteri ödeme adımında seçer:
+//  • Sürat Kargo   — MEVCUT kural: sepet ≥ KARGO.BEDAVA_ESIK ücretsiz; altında
+//                    kilo tarifesi (kargoUcretiKg). Varsayılan seçenek.
+//  • Yurtiçi Kargo — HER siparişte ücretli: başlanan her 10 desi 100₺
+//                    (0–10 → 100₺, 10–20 → 200₺…). Desi = ürün adından okunan
+//                    kilo (mama torbasında kilo ≈ desi; ayrı desi verisi yok).
+// Seçim siparişe kargo_firmasi + kargo_ucreti olarak yazılır (admin hangi
+// firmayla göndereceğini görür; sadakat puanı tabanı kayıttaki tutardan düşer).
+export const KARGO_FIRMALARI = {
+  surat: { ad: "Sürat Kargo" },
+  yurtici: { ad: "Yurtiçi Kargo", BLOK_DESI: 10, BLOK_UCRET: 100 },
+} as const;
+export type KargoFirmasi = keyof typeof KARGO_FIRMALARI;
+
+/** İstemciden gelen değer — tanınmayan her şey varsayılana (Sürat) düşer. */
+export function kargoFirmasiCoz(v: unknown): KargoFirmasi {
+  return v === "yurtici" ? "yurtici" : "surat";
+}
+
+/** Seçilen firmaya göre kargo ücreti (sepetTutari = ürünler toplamı, kargo hariç). */
+export function kargoUcreti(firma: KargoFirmasi, sepetTutari: number, toplamKg: number): number {
+  if (firma === "yurtici") {
+    const { BLOK_DESI, BLOK_UCRET } = KARGO_FIRMALARI.yurtici;
+    // Kilo toplamı ondalık birikim hatası taşıyabilir (0,4 × 25 = 10,000…002)
+    // → 10 desi yanlışlıkla 2 blok sayılmasın diye gramda yuvarlanır.
+    const desi = Math.round(toplamKg * 1000) / 1000;
+    return Math.max(1, Math.ceil(desi / BLOK_DESI)) * BLOK_UCRET;
+  }
+  return sepetTutari >= KARGO.BEDAVA_ESIK ? 0 : kargoUcretiKg(toplamKg);
+}
+
 /** Toplam ağırlığa göre kargo ücreti (bedava eşiği hesaba KATMAZ; hesaplaIndirim uygular). */
 export function kargoUcretiKg(toplamKg: number): number {
   const kademe = Math.max(1, Math.ceil(toplamKg / KARGO.KADEME_KG));
@@ -109,7 +141,8 @@ export function kazanilacakPuan(kargoHaricTutar: number): number {
 // aritmetik yapar; yan etkisi yoktur, aynı girdiye hep aynı sonucu verir.
 //
 // Kurallar:
-//  • kargo: sepet ≥ eşik ise 0; altındaysa toplam AĞIRLIĞA göre tarife (kargoUcretiKg)
+//  • kargo: seçilen firmaya göre (kargoUcreti) — Sürat (varsayılan): sepet ≥ eşik
+//    ise 0, altındaysa ağırlık tarifesi; Yurtiçi: başlanan her 10 desi 100₺
 //  • tutar indirimi: kademeli (≥5000 / ≥10000)
 //  • otomatikToplam = tutar indirimi + sadakat bonusu (birikir)
 //  • EN AVANTAJLISI: kupon vs otomatik ÜST ÜSTE BİNMEZ → büyük olan uygulanır
@@ -120,6 +153,7 @@ export type IndirimGirdi = {
   toplamAgirlikKg: number;  // sepet toplam ağırlığı (kg) — sepetAgirligiKg(items) ile hesapla
   bonusTutar: number;       // uygulanabilir sadakat bonusu tutarı (çağıran çözer; 0 = yok/uygulanamaz)
   kuponIndirimi: number;    // doğrulanmış kupon indirimi (çağıran çözer; 0 = yok)
+  kargoFirmasi?: KargoFirmasi; // verilmezse Sürat (12 Kas 2026 öncesi davranış birebir)
 };
 
 export type IndirimSonuc = {
@@ -135,7 +169,7 @@ export type IndirimSonuc = {
 
 export function hesaplaIndirim(g: IndirimGirdi): IndirimSonuc {
   const sepetTutari = g.sepetTutari;
-  const kargo = sepetTutari >= KARGO.BEDAVA_ESIK ? 0 : kargoUcretiKg(g.toplamAgirlikKg);
+  const kargo = kargoUcreti(g.kargoFirmasi ?? "surat", sepetTutari, g.toplamAgirlikKg);
   const tutarIndirimi =
     sepetTutari >= TUTAR_INDIRIMI.ESIK_2 ? TUTAR_INDIRIMI.INDIRIM_2
     : sepetTutari >= TUTAR_INDIRIMI.ESIK_1 ? TUTAR_INDIRIMI.INDIRIM_1

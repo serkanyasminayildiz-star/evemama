@@ -124,7 +124,9 @@ export async function GET(req: NextRequest) {
       // tetiklenmedi. Kimlik burada korunur ki çevrimdışı yüklenebilsin.
       gclid: g.gclid || null,
       ad: g.ad || "", soyad: g.soyad || "", email: g.email || "", telefon: g.telefon || "",
-      adres: g.adres || "", sehir: g.sehir || "", urunler: g.urunler || null, created_at: new Date().toISOString(),
+      adres: g.adres || "", sehir: g.sehir || "", urunler: g.urunler || null,
+      kargo_firmasi: g.kargo_firmasi ?? null, kargo_ucreti: g.kargo_ucreti ?? null, // seçilen kargo (12 Kas 2026)
+      created_at: new Date().toISOString(),
     });
     if (insErr) { rapor.push({ token: token.slice(0, 8) + "…", paymentId, sonuc: "KAYIT HATASI", detay: insErr.message }); continue; }
 
@@ -149,6 +151,7 @@ export async function GET(req: NextRequest) {
           siparisNo, ad: g.ad || "", soyad: g.soyad || "", email: g.email,
           urunler: kalemleriCoz(g.urunler), toplam: Number(data.paidPrice) || 0, araToplam: Number(data.price ?? g.ara_toplam) || undefined,
           adres: g.adres || "", sehir: g.sehir || "", telefon: g.telefon || "",
+          kargoFirmasi: g.kargo_firmasi ?? null,
         });
       } catch { /* mail hatası siparişi bozmaz */ }
     }

@@ -10,6 +10,7 @@
 import { Resend } from "resend";
 import { ILETISIM } from "./iletisim";
 import { HAVALE_HESAP } from "./havale";
+import { KARGO_FIRMALARI, kargoFirmasiCoz } from "./indirim";
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
 // FROM adresi hardcoded — Vercel UI'da env var'i set ederken yapistirma
@@ -52,12 +53,18 @@ export type SiparisOnayParams = {
   soyad?: string;
   email: string;
   urunler: SiparisUrun[] | string | null | undefined; // dizi ya da JSON metni (odeme_gecici)
+  kargoFirmasi?: string | null; // "surat" | "yurtici" — müşterinin seçtiği firma (12 Kas 2026)
   toplam: number;
   araToplam?: number;
   adres?: string;
   sehir?: string;
   telefon?: string;
 };
+
+/** Kayıttaki firma kodu → görünen ad ("Yurtiçi Kargo"); boşsa "". */
+function kargoFirmaAdi(f: string | null | undefined): string {
+  return f ? KARGO_FIRMALARI[kargoFirmasiCoz(f)].ad : "";
+}
 
 function tr(n: number): string {
   return new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
@@ -153,6 +160,7 @@ function buildHTML(p: SiparisOnayParams): string {
           </td>
         </tr>
       </table>
+      ${kargoFirmaAdi(p.kargoFirmasi) ? `<p style="margin:12px 8px 0 8px;font-size:13px;color:#555;">🚚 Kargo firması: <strong>${kargoFirmaAdi(p.kargoFirmasi)}</strong></p>` : ""}
     </div>
 
     ${adresHTML ? `
@@ -238,7 +246,7 @@ Urunler:
 ${satirlar}
 
 Toplam: ${tr(p.toplam)} TL
-
+${kargoFirmaAdi(p.kargoFirmasi) ? `Kargo firmasi: ${kargoFirmaAdi(p.kargoFirmasi)}\n` : ""}
 ${p.adres ? `Teslimat Adresi:\n${p.ad}${p.soyad ? " " + p.soyad : ""}\n${p.adres}${p.sehir ? ", " + p.sehir : ""}\n${p.telefon || ""}` : ""}
 
 Siparis durumunuzu takip edin:
@@ -290,6 +298,7 @@ export type DurumMailParams = {
   siparisNo: string;
   ad?: string | null;
   email: string;
+  kargoFirmasi?: string | null; // varsa "… Yurtiçi Kargo'ya teslim edildi"
 };
 
 /** Müşteri/admin girdisi HTML'e girmeden önce kaçışlanır. */
@@ -378,7 +387,7 @@ export async function sendKargoMaili(p: DurumMailParams): Promise<boolean> {
   const html = durumMailiHTML({
     baslik: "Siparişiniz kargoya verildi!",
     ikon: "🚚",
-    mesaj: `Merhaba${ad},<br>Siparişiniz hazırlandı ve kargoya teslim edildi. Dostunuzun maması yolda!`,
+    mesaj: `Merhaba${ad},<br>Siparişiniz hazırlandı ve ${kargoFirmaAdi(p.kargoFirmasi) ? `${kargoFirmaAdi(p.kargoFirmasi)}'ya` : "kargoya"} teslim edildi. Dostunuzun maması yolda!`,
     ekBlok: "",
     adim: 3,
     siparisNo: p.siparisNo,
@@ -387,7 +396,7 @@ export async function sendKargoMaili(p: DurumMailParams): Promise<boolean> {
 
 Merhaba${p.ad ? " " + p.ad : ""},
 
-${p.siparisNo} numarali siparisiniz kargoya verildi.
+${p.siparisNo} numarali siparisiniz ${kargoFirmaAdi(p.kargoFirmasi) ? `${kargoFirmaAdi(p.kargoFirmasi)}'ya` : "kargoya"} verildi.
 
 Siparislerim: https://www.evemama.net/siparislerim
 Sorulariniz icin WhatsApp: ${ILETISIM.WHATSAPP} (${ILETISIM.MESAI})
@@ -820,6 +829,7 @@ export async function sendEldenTeslimMaili(p: { siparisNo: string; ad?: string; 
 export async function sendKapidaOdemeMaili(p: {
   siparisNo: string; ad?: string; email: string;
   toplam: number | string; komisyon: number; yontemEtiket: string;
+  kargoFirmasi?: string | null;
 }): Promise<boolean> {
   const client = getResend();
   if (!client) {
@@ -836,6 +846,7 @@ export async function sendKapidaOdemeMaili(p: {
     <p>Merhaba${p.ad ? " " + p.ad : ""}, <strong>#${p.siparisNo}</strong> numaralı siparişin hazırlanıyor. Ödemeyi teslimat sırasında kuryeye yapacaksın.</p>
     <div style="background:#FDF6EE;border-radius:14px;padding:16px 18px;margin:18px 0;">
       <div style="font-size:14px;margin-bottom:6px;">💳 Ödeme yöntemi: <strong>${p.yontemEtiket}</strong></div>
+      ${kargoFirmaAdi(p.kargoFirmasi) ? `<div style="font-size:14px;margin-bottom:6px;">🚚 Kargo firması: <strong>${kargoFirmaAdi(p.kargoFirmasi)}</strong></div>` : ""}
       ${p.komisyon > 0 ? `<div style="font-size:13px;margin-bottom:6px;opacity:0.85;">Kapıda kart komisyonu: <strong>₺${tr(p.komisyon)}</strong></div>` : ""}
       <div style="font-size:15px;margin-bottom:6px;">Kapıda ödenecek toplam: <strong>₺${tutar}</strong></div>
       <div style="font-size:12.5px;opacity:0.7;">${nakit ? "Lütfen teslimat sırasında tutarı nakit hazır bulundur." : "Kurye kart ile tahsilat yapacak."}</div>
@@ -850,7 +861,7 @@ export async function sendKapidaOdemeMaili(p: {
       to: p.email,
       subject: `Siparişin alındı — kapıda ödeme 📦 (#${p.siparisNo})`,
       html,
-      text: `Siparisin alindi (#${p.siparisNo}). Odeme: ${p.yontemEtiket}.${p.komisyon > 0 ? ` Kapida kart komisyonu: ₺${tr(p.komisyon)}.` : ""} Kapida odenecek toplam: ₺${tutar}.`,
+      text: `Siparisin alindi (#${p.siparisNo}). Odeme: ${p.yontemEtiket}.${kargoFirmaAdi(p.kargoFirmasi) ? ` Kargo: ${kargoFirmaAdi(p.kargoFirmasi)}.` : ""}${p.komisyon > 0 ? ` Kapida kart komisyonu: ₺${tr(p.komisyon)}.` : ""} Kapida odenecek toplam: ₺${tutar}.`,
     });
     if (error) {
       console.error("[email] kapida odeme maili hatasi:", { email: p.email, error });

@@ -132,6 +132,8 @@ export async function POST(req: NextRequest) {
         adres: gecici?.adres || "",
         sehir: gecici?.sehir || "",
         urunler: gecici?.urunler || null,
+        kargo_firmasi: gecici?.kargo_firmasi ?? null, // seçilen firma (lib/indirim.ts KARGO_FIRMALARI)
+        kargo_ucreti: gecici?.kargo_ucreti ?? null,
         created_at: new Date().toISOString(),
       });
 
@@ -189,6 +191,7 @@ export async function POST(req: NextRequest) {
               adres: gecici.adres || "",
               sehir: gecici.sehir || "",
               telefon: gecici.telefon || "",
+              kargoFirmasi: gecici.kargo_firmasi ?? null,
             });
           } catch (e) {
             console.error("[odeme/sonuc] mail gonderim hatasi:", e);
@@ -233,10 +236,16 @@ export async function POST(req: NextRequest) {
         const odenen = parseFloat(String(data.paidPrice)) || 0;
         let kargoTutari = 0;
         try {
-          const kalemler = typeof gecici?.urunler === "string" ? JSON.parse(gecici.urunler) : gecici?.urunler;
-          const araToplam = parseFloat(String(gecici?.ara_toplam ?? "")) || 0;
-          if (Array.isArray(kalemler) && araToplam < KARGO.BEDAVA_ESIK) {
-            kargoTutari = kargoUcretiKg(sepetAgirligiKg(kalemler));
+          // 12 Kas 2026 sonrası: ödemede seçilen firmanın ücreti kayıtta (Yurtiçi
+          // eşikten bağımsız ücretli). Kayıt yoksa (eski oturum) eski tek kural.
+          if (gecici?.kargo_ucreti != null) {
+            kargoTutari = Number(gecici.kargo_ucreti) || 0;
+          } else {
+            const kalemler = typeof gecici?.urunler === "string" ? JSON.parse(gecici.urunler) : gecici?.urunler;
+            const araToplam = parseFloat(String(gecici?.ara_toplam ?? "")) || 0;
+            if (Array.isArray(kalemler) && araToplam < KARGO.BEDAVA_ESIK) {
+              kargoTutari = kargoUcretiKg(sepetAgirligiKg(kalemler));
+            }
           }
         } catch (e) {
           console.error("[odeme/sonuc] puan tabani icin kargo hesabi:", e);

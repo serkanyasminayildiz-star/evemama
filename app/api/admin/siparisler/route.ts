@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
 }
 
 type BildirimSonucu = "gonderildi" | "gonderilmedi" | "atlandi";
-type OncekiSiparis = { siparis_no: string; email: string | null; ad: string | null; durum: string | null };
+type OncekiSiparis = { siparis_no: string; email: string | null; ad: string | null; durum: string | null; kargo_firmasi?: string | null };
 
 // Müşteri bildirimi (18 Eki 2026) — durum GERÇEKTEN değişince:
 //  • → "kargoda"    : kargoya verildi maili (kargo takip no mailde YOK — kullanıcı kararı)
@@ -78,7 +78,7 @@ type OncekiSiparis = { siparis_no: string; email: string | null; ad: string | nu
 // ikinci mail göndermez.
 async function durumBildirimi(onceki: OncekiSiparis, yeniDurum: string): Promise<BildirimSonucu> {
   if (!onceki.email || yeniDurum === onceki.durum) return "atlandi";
-  const p = { siparisNo: onceki.siparis_no, ad: onceki.ad, email: onceki.email };
+  const p = { siparisNo: onceki.siparis_no, ad: onceki.ad, email: onceki.email, kargoFirmasi: onceki.kargo_firmasi ?? null };
   try {
     if (yeniDurum === "kargoda") return (await sendKargoMaili(p)) ? "gonderildi" : "gonderilmedi";
     if (yeniDurum === "tamamlandi") return (await sendTeslimMaili(p)) ? "gonderildi" : "gonderilmedi";
@@ -103,7 +103,7 @@ export async function PATCH(req: NextRequest) {
     if (!id) return NextResponse.json({ error: "id gerekli" }, { status: 400, headers: noStore });
     const sb = adminClient();
     const oncekiOku = async () => {
-      const { data } = await sb.from("siparisler").select("siparis_no, email, ad, durum").eq("id", id).maybeSingle();
+      const { data } = await sb.from("siparisler").select("siparis_no, email, ad, durum, kargo_firmasi").eq("id", id).maybeSingle();
       return data as OncekiSiparis | null;
     };
 
@@ -112,13 +112,13 @@ export async function PATCH(req: NextRequest) {
       if (!sp) return NextResponse.json({ error: "sipariş bulunamadı" }, { status: 404, headers: noStore });
       if (sp.durum !== "kargoda") return NextResponse.json({ error: "sipariş kargoda değil" }, { status: 400, headers: noStore });
       if (!sp.email) return NextResponse.json({ error: "siparişte e-posta yok" }, { status: 400, headers: noStore });
-      const ok = await sendKargoMaili({ siparisNo: sp.siparis_no, ad: sp.ad, email: sp.email });
+      const ok = await sendKargoMaili({ siparisNo: sp.siparis_no, ad: sp.ad, email: sp.email, kargoFirmasi: sp.kargo_firmasi ?? null });
       return NextResponse.json({ ok: true, mail: ok ? "gonderildi" : "gonderilmedi" }, { headers: noStore });
     }
 
     if (eylem === "onay_maili") {
       const { data: s } = await sb.from("siparisler")
-        .select("siparis_no, ad, soyad, email, urunler, toplam, ara_toplam, adres, sehir, telefon")
+        .select("siparis_no, ad, soyad, email, urunler, toplam, ara_toplam, adres, sehir, telefon, kargo_firmasi")
         .eq("id", id).maybeSingle();
       if (!s) return NextResponse.json({ error: "sipariş bulunamadı" }, { status: 404, headers: noStore });
       if (!s.email) return NextResponse.json({ error: "siparişte e-posta yok" }, { status: 400, headers: noStore });
@@ -126,6 +126,7 @@ export async function PATCH(req: NextRequest) {
         siparisNo: s.siparis_no, ad: s.ad || "", soyad: s.soyad || "", email: s.email,
         urunler: s.urunler, toplam: Number(s.toplam) || 0, araToplam: Number(s.ara_toplam) || undefined,
         adres: s.adres || "", sehir: s.sehir || "", telefon: s.telefon || "",
+        kargoFirmasi: s.kargo_firmasi ?? null,
       });
       return NextResponse.json({ ok: true, mail: ok ? "gonderildi" : "gonderilmedi" }, { headers: noStore });
     }

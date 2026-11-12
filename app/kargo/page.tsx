@@ -2,6 +2,7 @@ import OdemeLogolari from "../components/OdemeLogolari";
 import Link from "next/link";
 import { ILETISIM } from "../../lib/iletisim";
 import { ELDEN_TESLIMAT } from "../../lib/eldenTeslimat";
+import { KARGO, KARGO_FIRMALARI } from "../../lib/indirim";
 import MesaiBilgisi from "../components/MesaiBilgisi";
 export const metadata = {
   title: "Kargo ve Teslimat",
@@ -41,9 +42,10 @@ export default function Kargo() {
           {[
             // Elden teslimat cümlesi de ANA ANAHTARA bağlı — hizmet kapalıyken
             // sözleşme metninde "sunulur" demek yanlış beyan olur.
-            { baslik: "1. Kargo Seçenekleri", icerik: "Siparişleriniz anlaşmalı olduğumuz MNG Kargo ile gönderilir. Farklı kargo seçenekleri hız, maliyet ve teslimat zamanı açısından değişiklik gösterebilir." + (ELDEN_TESLIMAT.ACIK ? " İzmir merkez ilçelerinde ayrıca aynı gün elden teslimat seçeneği sunulur (yukarıdaki kutu)." : "") },
+            // Kargo firması seçimi (12 Kas 2026) — kural ve rakamlar lib/indirim.ts'ten (ödeme hesabıyla aynı).
+            { baslik: "1. Kargo Seçenekleri", icerik: `Kargo firmanızı ödeme adımında siz seçersiniz: ${KARGO_FIRMALARI.surat.ad} ya da ${KARGO_FIRMALARI.yurtici.ad}. Siparişiniz seçtiğiniz firmayla gönderilir.` + (ELDEN_TESLIMAT.ACIK ? " İzmir merkez ilçelerinde ayrıca aynı gün elden teslimat seçeneği sunulur (yukarıdaki kutu)." : "") },
             { baslik: "2. Teslimat Süresi", icerik: "Ürünlerinizin teslimat süresi, sipariş verilen ürünlerin türüne ve seçtiğiniz kargo seçeneğine bağlı olarak değişebilir. Siparişinizin tahmini teslimat tarihini alışveriş sepetinizde görebilirsiniz." },
-            { baslik: "3. Sipariş İzleme", icerik: "Siparişiniz kargoya verildiğinde, size bir takip numarası ve kargo şirketi bilgisi sağlanacaktır. Bu bilgileri kullanarak siparişinizin nerede olduğunu kolayca izleyebilirsiniz." },
+            { baslik: "3. Sipariş İzleme", icerik: "Siparişiniz kargoya verildiğinde size e-posta ile haber veririz. Üye girişi yaparak Siparişlerim sayfasından siparişinizin durumunu izleyebilirsiniz." },
             { baslik: "4. Teslimat Adresi", icerik: "Lütfen sipariş verirken doğru teslimat adresi ve iletişim bilgilerini sağladığınızdan emin olun. Yanlış teslimat adresi verilmesi durumunda sorumluluk kabul edilmez." },
           ].map((item, i) => (
             <div key={i} style={{ marginBottom: 32 }}>
@@ -56,8 +58,9 @@ export default function Kargo() {
             <h2 style={{ fontFamily: "Georgia, serif", fontSize: 20, fontWeight: 700, color: "#5C3D2E", marginBottom: 16 }}>5. Teslimat Ücretleri</h2>
             <div style={{ background: "#FDF6EE", borderRadius: 16, padding: "24px" }}>
               {[
-                { icon: "🎁", text: "1000₺ ve üzeri siparişlerde kargo ücretsizdir." },
-                { icon: "💰", text: "1000₺ altındaki siparişlerde kargo ücreti ödeme adımında sepet ekranında açık şekilde gösterilir." },
+                { icon: "🎁", text: `${KARGO_FIRMALARI.surat.ad} ile ${KARGO.BEDAVA_ESIK}₺ ve üzeri siparişlerde kargo ücretsizdir; altındaki siparişlerde ücret sepet ağırlığına göre hesaplanır.` },
+                { icon: "🚚", text: `${KARGO_FIRMALARI.yurtici.ad} ile her başlanan ${KARGO_FIRMALARI.yurtici.BLOK_DESI} desi için ${KARGO_FIRMALARI.yurtici.BLOK_UCRET}₺ kargo ücreti alınır (desi, ürünün kilosu üzerinden hesaplanır).` },
+                { icon: "💰", text: "Seçtiğiniz firmanın kargo ücreti ödeme adımında açık şekilde gösterilir." },
                 { icon: "📅", text: "Ücretsiz kargo kampanyaları dönemsel olarak değişiklik gösterebilir." },
                 { icon: "↩️", text: "İade ve değişim işlemlerinde kargo ücreti, İptal ve İade politikası kapsamında değerlendirilir." },
               ].map((item, i) => (

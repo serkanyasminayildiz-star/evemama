@@ -97,7 +97,11 @@ export async function POST(req: NextRequest) {
         const odenen = Math.max(0, (Number(sip.toplam) || 0) - kapidaKom);
         const araToplam = Number(sip.ara_toplam) || 0;
         let kargoTutari = 0;
-        if (sip.odeme_yontemi !== "elden" && araToplam > 0 && araToplam < KARGO.BEDAVA_ESIK) {
+        // 12 Kas 2026 sonrası siparişte seçilen firmanın ücreti kayıtta (Yurtiçi
+        // eşikten bağımsız ücretli); yoksa (eski sipariş) eski tek kural.
+        if (sip.kargo_ucreti != null) {
+          kargoTutari = Number(sip.kargo_ucreti) || 0;
+        } else if (sip.odeme_yontemi !== "elden" && araToplam > 0 && araToplam < KARGO.BEDAVA_ESIK) {
           let kalemler: { name?: string; quantity?: number }[] = [];
           const ham = sip.urunler;
           if (typeof ham === "string") { try { kalemler = JSON.parse(ham); } catch { kalemler = []; } }
@@ -136,6 +140,7 @@ export async function POST(req: NextRequest) {
       adres: sip.adres || "",
       sehir: sip.sehir || "",
       telefon: sip.telefon || "",
+      kargoFirmasi: sip.kargo_firmasi ?? null,
     });
   } catch (e) {
     console.error("[havale-onayla] onay maili hatasi:", e);

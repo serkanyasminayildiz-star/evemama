@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "../../lib/supabase";
+import { KARGO_FIRMALARI, kargoFirmasiCoz } from "../../lib/indirim";
 import { adminYaz } from "./adminYaz";
 import CsvImport from "./CsvImport";
 import Kargo from "./components/Kargo";
@@ -101,6 +102,8 @@ type SiparisRow = {
   odeme_durumu?: string;
   toplam?: number | string;
   kargo_takip?: string | null;
+  kargo_firmasi?: string | null; // "surat" | "yurtici" (12 Kas 2026 sonrası)
+  kargo_ucreti?: number | string | null;
   urunler?: string | null;
   fatura_kesildi?: boolean;
   fatura_uuid?: string | null;
@@ -1586,6 +1589,13 @@ export default function Admin() {
                       <span style={{ background: odemeRozet(sp.odeme_yontemi).arka, color: odemeRozet(sp.odeme_yontemi).yazi, padding: "2px 9px", borderRadius: 50, fontSize: 11, fontWeight: 700 }}>
                         {odemeRozet(sp.odeme_yontemi).etiket}
                       </span>
+                      {/* Müşterinin seçtiği kargo firması — paketi bu firmayla gönder (12 Kas 2026) */}
+                      {sp.kargo_firmasi && (
+                        <span title={`Müşterinin seçtiği kargo${sp.kargo_ucreti != null ? ` · ₺${Number(sp.kargo_ucreti).toFixed(2)}` : ""}`}
+                          style={{ background: sp.kargo_firmasi === "yurtici" ? "#E3F2FD" : "#FFF3E0", color: sp.kargo_firmasi === "yurtici" ? "#1565C0" : "#E65100", padding: "2px 9px", borderRadius: 50, fontSize: 11, fontWeight: 700 }}>
+                          🚚 {KARGO_FIRMALARI[kargoFirmasiCoz(sp.kargo_firmasi)].ad}
+                        </span>
+                      )}
                       <span style={{ background: (({ beklemede: "#FFF3E0", hazirlaniyor: "#E3F2FD", kargoda: "#E8F5E9", tamamlandi: "#F3E5F5", iptal: "#FFEBEE" }) as Record<string, string>)[sp.durum ?? ""] || "#F5F5F5", color: (({ beklemede: "#E65100", hazirlaniyor: "#1565C0", kargoda: "#2E7D32", tamamlandi: "#6A1B9A", iptal: "#C62828" }) as Record<string, string>)[sp.durum ?? ""] || "#666", padding: "2px 9px", borderRadius: 50, fontSize: 11, fontWeight: 700 }}>
                         {sp.durum || "beklemede"}
                       </span>
@@ -1758,7 +1768,7 @@ export default function Admin() {
                           }).join("") || "<div class='row'><span>Kalem yok</span><span>—</span></div>";
                           const odemeYazi = odemeRozet(sp.odeme_yontemi).etiket.replace(/^\S+\s/, "");
                           const tutar = parseFloat(String(sp.toplam || 0)).toFixed(2);
-                          const fishHtml = `<html><head><meta charset="utf-8"><title>Paketleme Fişi #${sp.siparis_no}</title><style>body{font-family:Arial;padding:20px;max-width:420px}h2{border-bottom:2px solid #333;padding-bottom:8px}.row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #eee;font-size:13px}.total{font-size:18px;font-weight:bold;color:#E8845A;margin-top:12px}@media print{.no-print{display:none}}</style></head><body><h2>🐾 evemama.net — Paketleme Fişi</h2><div class="row"><b>Sipariş No</b><span>#${sp.siparis_no}</span></div><div class="row"><b>Tarih</b><span>${new Date(sp.created_at).toLocaleDateString("tr-TR")}</span></div><div class="row"><b>Müşteri</b><span>${sp.ad} ${sp.soyad}</span></div><div class="row"><b>E-posta</b><span>${sp.email || "-"}</span></div><div class="row"><b>Telefon</b><span>${sp.telefon || "-"}</span></div><div class="row"><b>Adres</b><span>${sp.adres || "-"}, ${sp.sehir || ""}</span></div><div class="row"><b>Ödeme</b><span>${odemeYazi}</span></div><hr/>${kalemleriHtml}<div class="total">Toplam: ₺${tutar}</div><br/><div class="no-print" style="display:flex;gap:8px"><button onclick="window.print()" style="padding:8px 14px;border:none;background:#5C3D2E;color:white;border-radius:8px;cursor:pointer;font-size:13px">🖨️ Yazdır / PDF</button></div></body></html>`;
+                          const fishHtml = `<html><head><meta charset="utf-8"><title>Paketleme Fişi #${sp.siparis_no}</title><style>body{font-family:Arial;padding:20px;max-width:420px}h2{border-bottom:2px solid #333;padding-bottom:8px}.row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #eee;font-size:13px}.total{font-size:18px;font-weight:bold;color:#E8845A;margin-top:12px}@media print{.no-print{display:none}}</style></head><body><h2>🐾 evemama.net — Paketleme Fişi</h2><div class="row"><b>Sipariş No</b><span>#${sp.siparis_no}</span></div><div class="row"><b>Tarih</b><span>${new Date(sp.created_at).toLocaleDateString("tr-TR")}</span></div><div class="row"><b>Müşteri</b><span>${sp.ad} ${sp.soyad}</span></div><div class="row"><b>E-posta</b><span>${sp.email || "-"}</span></div><div class="row"><b>Telefon</b><span>${sp.telefon || "-"}</span></div><div class="row"><b>Adres</b><span>${sp.adres || "-"}, ${sp.sehir || ""}</span></div><div class="row"><b>Ödeme</b><span>${odemeYazi}</span></div>${sp.kargo_firmasi ? `<div class="row"><b>Kargo</b><span>${KARGO_FIRMALARI[kargoFirmasiCoz(sp.kargo_firmasi)].ad}</span></div>` : ""}<hr/>${kalemleriHtml}<div class="total">Toplam: ₺${tutar}</div><br/><div class="no-print" style="display:flex;gap:8px"><button onclick="window.print()" style="padding:8px 14px;border:none;background:#5C3D2E;color:white;border-radius:8px;cursor:pointer;font-size:13px">🖨️ Yazdır / PDF</button></div></body></html>`;
                           const w = window.open("", "_blank");
                           if (!w) return;
                           w.document.write(fishHtml);
@@ -1777,7 +1787,7 @@ export default function Admin() {
                           }).join("") || "<div class='row'><span>Kalem yok</span><span>—</span></div>";
                           const odemeYazi = odemeRozet(sp.odeme_yontemi).etiket.replace(/^\S+\s/, "");
                           const tutar = parseFloat(String(sp.toplam || 0)).toFixed(2);
-                          const fishHtml = `<!doctype html><html><head><meta charset="utf-8"><title>Paketleme Fişi #${sp.siparis_no}</title><style>body{font-family:Arial;padding:20px;max-width:420px}h2{border-bottom:2px solid #333;padding-bottom:8px}.row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #eee;font-size:13px}.total{font-size:18px;font-weight:bold;color:#E8845A;margin-top:12px}</style></head><body><h2>🐾 evemama.net — Paketleme Fişi</h2><div class="row"><b>Sipariş No</b><span>#${sp.siparis_no}</span></div><div class="row"><b>Tarih</b><span>${new Date(sp.created_at).toLocaleDateString("tr-TR")}</span></div><div class="row"><b>Müşteri</b><span>${sp.ad} ${sp.soyad}</span></div><div class="row"><b>E-posta</b><span>${sp.email || "-"}</span></div><div class="row"><b>Telefon</b><span>${sp.telefon || "-"}</span></div><div class="row"><b>Adres</b><span>${sp.adres || "-"}, ${sp.sehir || ""}</span></div><div class="row"><b>Ödeme</b><span>${odemeYazi}</span></div><hr/>${kalemleriHtml}<div class="total">Toplam: ₺${tutar}</div></body></html>`;
+                          const fishHtml = `<!doctype html><html><head><meta charset="utf-8"><title>Paketleme Fişi #${sp.siparis_no}</title><style>body{font-family:Arial;padding:20px;max-width:420px}h2{border-bottom:2px solid #333;padding-bottom:8px}.row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #eee;font-size:13px}.total{font-size:18px;font-weight:bold;color:#E8845A;margin-top:12px}</style></head><body><h2>🐾 evemama.net — Paketleme Fişi</h2><div class="row"><b>Sipariş No</b><span>#${sp.siparis_no}</span></div><div class="row"><b>Tarih</b><span>${new Date(sp.created_at).toLocaleDateString("tr-TR")}</span></div><div class="row"><b>Müşteri</b><span>${sp.ad} ${sp.soyad}</span></div><div class="row"><b>E-posta</b><span>${sp.email || "-"}</span></div><div class="row"><b>Telefon</b><span>${sp.telefon || "-"}</span></div><div class="row"><b>Adres</b><span>${sp.adres || "-"}, ${sp.sehir || ""}</span></div><div class="row"><b>Ödeme</b><span>${odemeYazi}</span></div>${sp.kargo_firmasi ? `<div class="row"><b>Kargo</b><span>${KARGO_FIRMALARI[kargoFirmasiCoz(sp.kargo_firmasi)].ad}</span></div>` : ""}<hr/>${kalemleriHtml}<div class="total">Toplam: ₺${tutar}</div></body></html>`;
                           const blob = new Blob([fishHtml], { type: "text/html;charset=utf-8" });
                           const url = URL.createObjectURL(blob);
                           const a = document.createElement("a");

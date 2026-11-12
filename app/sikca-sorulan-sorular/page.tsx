@@ -7,7 +7,7 @@ import MesaiBilgisi from "../components/MesaiBilgisi";
 
 const sorular = [
   { kategori: "Siparişler & Satın Almalar", items: [
-    { soru: "Siparişim nerede?", cevap: "Siparişiniz kargoya verildikten sonra size e-posta ile takip numarası gönderilecektir. MNG Kargo web sitesi veya uygulaması üzerinden siparişinizi takip edebilirsiniz." },
+    { soru: "Siparişim nerede?", cevap: "Siparişiniz kargoya verildiğinde size e-posta ile haber veririz. Üye girişi yaparak Siparişlerim sayfasından siparişinizin durumunu takip edebilirsiniz." },
     { soru: "Siparişimi nasıl iptal edebilirim?", cevap: "Siparişinizi iptal etmek için sipariş tarihinden itibaren 24 saat içinde info@evemama.net adresine e-posta gönderebilir veya WhatsApp üzerinden (0534 748 80 01) yazabilirsiniz." },
     { soru: "Siparişim neden iptal edildi?", cevap: "Siparişiniz; ödeme onaylanamaması, stok yetersizliği veya teslimat adresiyle ilgili sorunlar nedeniyle iptal edilmiş olabilir. Detaylı bilgi için müşteri hizmetlerimizle iletişime geçin." },
     { soru: "Siparişimin tamamını alamadım, neden?", cevap: "Bazı durumlarda ürünler farklı kargolarla gönderilebilir. Lütfen takip numaranızı kontrol edin veya müşteri hizmetlerimizle iletişime geçin." },
@@ -25,9 +25,9 @@ const sorular = [
     { soru: "İade politikası nedir?", cevap: "Ürünü teslim aldıktan sonraki 14 gün içinde, kullanılmamış ve orijinal ambalajında olmak koşuluyla iade edebilirsiniz. Detaylar için İade Politikası sayfamızı inceleyebilirsiniz." },
   ]},
   { kategori: "Kargo & Takip", items: [
-    { soru: "Kargo ücreti ne kadar?", cevap: "1000₺ ve üzeri siparişlerde kargo ücretsizdir. 1000₺ altındaki siparişlerde kargo ücreti sepet sayfasında gösterilir." },
+    { soru: "Kargo ücreti ne kadar?", cevap: "Kargo firmanızı ödeme adımında seçersiniz. Sürat Kargo ile 1000₺ ve üzeri siparişlerde kargo ücretsizdir; altındaki siparişlerde ücret sepet ağırlığına göre hesaplanır. Yurtiçi Kargo ile her başlanan 10 desi (kg) için 100₺ alınır. Ücret ödeme adımında açıkça gösterilir." },
     { soru: "Teslimat adresimi nasıl değiştiririm?", cevap: "Sipariş henüz kargoya verilmemişse, müşteri hizmetlerimizi arayarak adres değişikliği talep edebilirsiniz." },
-    { soru: "Siparişim henüz gelmedi. Ne yapmalıyım?", cevap: "Tahmini teslimat süresi geçmişse MNG Kargo takip numaranızla durumu sorgulayabilir veya müşteri hizmetlerimizle iletişime geçebilirsiniz." },
+    { soru: "Siparişim henüz gelmedi. Ne yapmalıyım?", cevap: "Tahmini teslimat süresi geçmişse Siparişlerim sayfasından durumunu kontrol edebilir veya müşteri hizmetlerimizle iletişime geçebilirsiniz." },
     { soru: "Kargom kaç günde gelir?", cevap: "Saat 13:00'a kadar verilen siparişler aynı gün kargoya verilir. Teslimat süresi genellikle 1-3 iş günüdür." },
   ]},
   { kategori: "Ücretler & Faturalandırma", items: [
