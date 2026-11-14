@@ -10,14 +10,18 @@ import { ILETISIM } from "../../lib/iletisim";
 //
 //   tema="koyu" → koyu footer zemini (#2C1A0E) üstünde turuncu vurgulu kutu
 //   tema="acik" → açık zemin, iletişim kartlarıyla aynı aileden belirgin kart
+//
+// WhatsApp numarası KUTUNUN İÇİNDE, hafta sonu notu numaranın hemen üstünde
+// (14.11.2026, kullanıcı isteği). whatsapp={false}: hemen yanında zaten
+// WhatsApp kartı olan yüzey (iletişim sayfası) — numara iki kez yazılmasın.
 
-type Props = { tema: "koyu" | "acik"; style?: CSSProperties };
+type Props = { tema: "koyu" | "acik"; style?: CSSProperties; whatsapp?: boolean };
 
 const TURUNCU = "#E8845A";
 const KAHVE = "#5C3D2E";
 const KREM = "#FDF6EE";
 
-export default function MesaiBilgisi({ tema, style }: Props) {
+export default function MesaiBilgisi({ tema, style, whatsapp = true }: Props) {
   const koyu = tema === "koyu";
 
   const kutu: CSSProperties = koyu
@@ -46,6 +50,15 @@ export default function MesaiBilgisi({ tema, style }: Props) {
         <div style={{ fontSize: koyu ? 12 : 13, color: koyu ? KREM : KAHVE, opacity: koyu ? 0.8 : 0.75, marginTop: 4, lineHeight: 1.5 }}>
           {ILETISIM.MESAI_DISI_NOT}
         </div>
+        <div style={{ fontSize: koyu ? 12 : 13, fontWeight: 700, color: koyu ? KREM : KAHVE, marginTop: 8, lineHeight: 1.5 }}>
+          {ILETISIM.HAFTA_SONU_NOT}
+        </div>
+        {whatsapp && (
+          <a href={ILETISIM.WHATSAPP_LINK} target="_blank" rel="noopener noreferrer"
+            style={{ display: "inline-block", marginTop: 4, fontSize: koyu ? 14 : 15, fontWeight: 800, color: TURUNCU, textDecoration: "none", whiteSpace: "nowrap" }}>
+            💬 WhatsApp: {ILETISIM.WHATSAPP}
+          </a>
+        )}
       </div>
     </div>
   );

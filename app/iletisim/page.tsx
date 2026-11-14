@@ -56,7 +56,8 @@ export default function Iletisim() {
           </p>
 
           {/* Kartlardan ÖNCE — iletişim alanında ilk görülen bilgi çalışma saatleri. */}
-          <MesaiBilgisi tema="acik" style={{ marginBottom: 16 }} />
+          {/* whatsapp={false}: numara hemen alttaki WhatsApp kartında — iki kez yazılmasın. */}
+          <MesaiBilgisi tema="acik" whatsapp={false} style={{ marginBottom: 16 }} />
 
           {[
             // Telefon hattı kaldırıldı (14 Eyl 2026) — iletişim WhatsApp üzerinden.

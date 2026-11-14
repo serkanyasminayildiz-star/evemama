@@ -777,11 +777,11 @@ export default function AnaSayfaClient() {
                 <strong style={{ opacity: 0.7, fontSize: 11 }}>TNB Pet Mama ve Aksesuarları İthalat İhracat Limited Şirketi</strong><br />
                 Vergi No: 9381208717 — Konak V.D.<br />
                 Atilla Mah. No: 32/B Konak / İzmir<br />
-                💬 WhatsApp: {ILETISIM.WHATSAPP}<br />
-                <span style={{ fontSize: 11, opacity: 0.7, display: "inline-block", margin: "2px 0" }}>{ILETISIM.NOT}</span><br />
-                ✉️ info@evemama.net
+                ✉️ info@evemama.net<br />
+                <span style={{ fontSize: 11, opacity: 0.7, display: "inline-block", margin: "2px 0" }}>{ILETISIM.NOT}</span>
               </p>
-              {/* Paragrafın (%40 saydam) DIŞINDA — mesai bilgisi tam görünür olsun. */}
+              {/* Paragrafın (%40 saydam) DIŞINDA — mesai bilgisi tam görünür olsun.
+                  WhatsApp numarası bu kutunun İÇİNDE (14.11.2026). */}
               <MesaiBilgisi tema="koyu" style={{ marginTop: 16 }} />
             </div>
             {[

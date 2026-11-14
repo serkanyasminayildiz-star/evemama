@@ -30,6 +30,8 @@ export const ILETISIM = {
   MESAI: `${MESAI_GUNLER} ${MESAI_SAAT}`,
   /** Mesai dışı yazan müşteriye beklenti (kullanıcı metni, 10.10.2026). */
   MESAI_DISI_NOT: "Bu saatler dışında yazarsanız mesai saatlerinde dönüş yapılacaktır.",
+  /** Hafta sonu notu (kullanıcı metni, 14.11.2026) — mesai kutusunda numaranın hemen üstünde. */
+  HAFTA_SONU_NOT: "Cumartesi – Pazar mesajlarınıza cevap verilmemektedir.",
 } as const;
 
 /** Önceden yazılmış mesajla WhatsApp bağlantısı (sonuç sayfası vb.). */
