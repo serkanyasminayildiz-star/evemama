@@ -9,6 +9,7 @@
 // UI/state tarafi tamamen UrunDetayClient.tsx icinde (eski page.tsx)
 // — regression riski yok.
 
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
 import UrunDetayClient, { type UrunDetay } from "./UrunDetayClient";
@@ -29,14 +30,17 @@ type UrunRow = {
   kategoriler?: { ad: string; slug: string } | null;
 };
 
-async function urunGetir(slug: string): Promise<UrunRow | null> {
+// cache(): aynı istek içinde generateMetadata + sayfa aynı sonucu PAYLAŞIR
+// (kategori sayfasındaki desen). Önbellek yalnız o istek boyunca yaşar; fiyat/stok
+// her ziyarette canlı okunmaya devam eder.
+const urunGetir = cache(async (slug: string): Promise<UrunRow | null> => {
   const { data } = await supabase
     .from("urunler")
     .select("*, markalar(ad), kategoriler(ad, slug)")
     .eq("slug", slug)
     .single();
   return (data as unknown as UrunRow) || null;
-}
+});
 
 type YorumOzetiSatir = { puan: number; yorum: string; ad: string; created_at: string };
 type YorumOzeti = { adet: number; ortalama: number; sonYorumlar: YorumOzetiSatir[] };

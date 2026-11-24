@@ -149,13 +149,14 @@ export async function GET() {
   for (let bas = 0; bas < 20000; bas += 1000) {
     const { data, error } = await supabase
       .from("urunler")
-      .select("*, kategoriler(ad), markalar(ad)")
+      // YALNIZ FEED'DE KULLANILAN ALANLAR (24.11) — açıklama metinleri taşınmaz.
+      .select("id, ad, slug, fiyat, indirimli_fiyat, stok, gtin, resim_url, resimler, oncelikli, kisa_aciklama, kategoriler(ad), markalar(ad)")
       .eq("aktif", true)
       .gt("fiyat", 0)
       .order("id", { ascending: true })
       .range(bas, bas + 999);
     if (error) { console.error("[urunler.xml] sayfa okunamadi:", bas, error.message); break; }
-    urunler.push(...((data || []) as UrunSatir[]));
+    urunler.push(...((data || []) as unknown as UrunSatir[]));
     if (!data || data.length < 1000) break;
   }
 

@@ -44,6 +44,9 @@ const urunMetni = (u: Urun) => `${u.kategoriler?.slug || ""} ${u.ad}`.toLowerCas
 const isKedi = (u: Urun) => { const t = urunMetni(u); return /kedi|kitten/.test(t) && !/köpek|kopek/.test(t); };
 const isKopek = (u: Urun) => { const t = urunMetni(u); return /köpek|kopek|puppy/.test(t) && !/kedi|kitten/.test(t); };
 
+// Üst menüde açılır alt kategori paneli olan ana kategoriler (menü + sorgu ortak).
+const MENU_KATEGORILERI = ["kedi", "kopek"];
+
 export default function AnaSayfaClient() {
   const [kullanici, setKullanici] = useState<User | null>(null);
   const [oneCikanlar, setOneCikanlar] = useState<Urun[]>([]);
@@ -122,10 +125,13 @@ export default function AnaSayfaClient() {
       .catch(err => console.error("[home] auth.getUser:", err));
 
     supabase.from("urunler")
-      .select("*, markalar(ad), kategoriler(id, ad, slug)")
+      // YALNIZ KULLANILAN ALANLAR — `Urun` tipinin ekranda okunan karşılığı.
+      // Eskiden `select *` hiç gösterilmeyen açıklama metinlerini de çekiyordu.
+      // Ölçüm (24.11, 611 ürün): 721 KB → 297 KB (%59 az), sıra aynı, alan farkı 0.
+      // Yeni alan kullanılacaksa önce `Urun` tipine, sonra BURAYA ekle.
+      .select("id, ad, slug, fiyat, indirimli_fiyat, resim_url, stok, oncelikli, markalar(ad), kategoriler(id, ad, slug)")
       // Limit yuksek tutulur ki TUM aktif+stoktaki urunler dataset'e gelsin;
       // memory'de One Cikanlar (oncelikli) + Kedi + Kopek listelerine ayrilir.
-      // ~700 urun toplam ~500 KB — modern cihazlarda sorun degil.
       .neq("aktif", false).gt("stok", 0).limit(1000)
       .then(({ data, error }) => {
         if (error) {
@@ -133,7 +139,9 @@ export default function AnaSayfaClient() {
           setHata("Ürünler yüklenemedi. Sayfayı yenileyin.");
           return;
         }
-        setOneCikanlar(data || []);
+        // Açık kolon listesinde supabase-js tip çıkarımı ilişkileri dizi sanıyor;
+        // PostgREST çok-a-bir ilişkide NESNE döner. Proje deseni: as unknown as.
+        setOneCikanlar((data || []) as unknown as Urun[]);
       });
 
     supabase.from("kategoriler").select("id, ad, slug, ust_kategori_id, sira")
@@ -149,8 +157,9 @@ export default function AnaSayfaClient() {
   }, []);
 
   useEffect(() => {
-    if (kategoriler.length === 0) return;
-    kategoriler.forEach(kat => {
+    // Alt kategori YALNIZ menüsü olan sekmelerde gösterilir. Eskiden yedi ana
+    // kategorinin hepsi için ayrı sorgu gidiyordu; beşinin sonucu hiç kullanılmıyordu.
+    kategoriler.filter(kat => MENU_KATEGORILERI.includes(kat.slug)).forEach(kat => {
       supabase.from("kategoriler").select("id, ad, slug, ust_kategori_id, sira")
         .eq("ust_kategori_id", kat.id).eq("aktif", true).order("sira")
         .then(({ data }) => {
@@ -513,7 +522,7 @@ export default function AnaSayfaClient() {
         <nav style={{ borderTop: "1px solid rgba(92,61,46,0.06)", background: "#FFFCF8" }}>
           <div className="nav-bar-inner" style={{ display: "flex", maxWidth: 1400, margin: "0 auto", padding: "0 48px", overflowX: "auto", scrollbarWidth: "none" }}>
             <Link href="/" className="cat-tab" style={{ flexShrink: 0, padding: "14px 18px", fontSize: 14, fontWeight: 600, color: "#E8845A", textDecoration: "none", whiteSpace: "nowrap", borderBottom: "2px solid #E8845A" }}>🏠 Anasayfa</Link>
-            {["kedi", "kopek"].map((slug) => {
+            {MENU_KATEGORILERI.map((slug) => {
               const kat = kategoriler.find(k => k.slug === slug);
               if (!kat) return null;
               return (
