@@ -6,14 +6,17 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { entityCoz, cimriBaslik, cimriMarka, markaTemiz } from "../../lib/cimriBaslik";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
+// Önce çöz, sonra kaçır: veritabanında ZATEN kaçışlı kayıtlar var ("N&amp;D") —
+// doğrudan kaçırmak "N&amp;amp;D" üretiyordu (02.12: 444 yerde, 113 üründe marka bozuk).
 function xmlEscape(str: string): string {
-  return (str || "")
+  return entityCoz(str || "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -120,6 +123,10 @@ export async function GET() {
     if (!data || data.length < 1000) break;
   }
 
+  // Bilinen markalar = veritabanındaki marka adları (sadeleştirilmiş). cimriMarka ad
+  // başındaki markayı bu listeden tanır (yanlış marka atamasını düzeltir).
+  const bilinenMarkalar = Array.from(new Set(urunler.map(u => markaTemiz(u.markalar?.ad)).filter(Boolean)));
+
   const items = (urunler || []).map(u => {
     // String() sarma: Supabase sayısal kolonu number döner, parseFloat string
     // bekler (tip önceden 'any' olduğu için derleyici görmüyordu). Runtime AYNI.
@@ -133,10 +140,10 @@ export async function GET() {
 
     const imageUrl = xmlEscape(u.resim_url || "");
     const slug = xmlEscape(u.slug || String(u.id));
-    const title = xmlEscape(u.ad || "");
+    const title = xmlEscape(cimriBaslik(u.ad || ""));
     const description = xmlEscape(aciklamaZenginlestir(u));
     const kategori = xmlEscape(u.kategoriler?.ad || "Evcil Hayvan");
-    const marka = xmlEscape(u.markalar?.ad || "evemama");
+    const marka = xmlEscape(cimriMarka(u.ad || "", u.markalar?.ad, bilinenMarkalar));
 
     // Oncelikli isaretli urunler icin Google Ads Shopping kampanyasinda
     // ayri reklam grubu + yuksek TBM tanimlanmasi icin custom_label_0.
