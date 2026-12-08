@@ -138,6 +138,21 @@ export async function POST(req: NextRequest) {
       });
 
       if (error) {
+        // TEKİLLİK KURALI (08.12.2026): aynı iyzico ödemesiyle ikinci sipariş yazılamaz
+        // (veritabanı: siparisler_iyzico_payment_id_tekil). Callback ile mutabakat cron'u
+        // AYNI SANİYEDE çalışınca ikisi de "sipariş yok" görüp yazıyordu (29.11: tek ödeme
+        // → 2 sipariş → müşteriye 2 paket gitti). Artık ikinci yazım 23505 ile reddedilir →
+        // müşteri mevcut siparişe yönlenir; stok/mail/bonus ikinci kez ÇALIŞMAZ.
+        if (error.code === "23505" && paymentId) {
+          const { data: m } = await supabaseAdmin
+            .from("siparisler").select("siparis_no, email").eq("iyzico_payment_id", paymentId).limit(1);
+          const mevcut = m?.[0];
+          if (mevcut) {
+            console.log("[odeme/sonuc] ayni odemenin siparisi zaten yazilmis (tekillik kurali):", mevcut.siparis_no);
+            const emailEnc = encodeURIComponent(mevcut.email || "");
+            return NextResponse.redirect(`${SITE_URL}/odeme/sonuc?durum=basarili&siparis=${mevcut.siparis_no}&tutar=${data.paidPrice}&email=${emailEnc}`, { status: 303 });
+          }
+        }
         console.error("[odeme/sonuc] siparis kayit hatasi:", { siparisNo, error });
       } else {
         console.log("[odeme/sonuc] siparis kaydedildi:", siparisNo);

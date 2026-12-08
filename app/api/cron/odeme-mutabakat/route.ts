@@ -128,7 +128,18 @@ export async function GET(req: NextRequest) {
       kargo_firmasi: g.kargo_firmasi ?? null, kargo_ucreti: g.kargo_ucreti ?? null, // seçilen kargo (12 Kas 2026)
       created_at: new Date().toISOString(),
     });
-    if (insErr) { rapor.push({ token: token.slice(0, 8) + "…", paymentId, sonuc: "KAYIT HATASI", detay: insErr.message }); continue; }
+    if (insErr) {
+      // TEKİLLİK KURALI (08.12.2026): callback aynı anda yazdıysa ikinci yazım 23505 ile
+      // reddedilir (siparisler_iyzico_payment_id_tekil) → sipariş zaten var; gecici temizlenir,
+      // stok/mail/bonus ikinci kez ÇALIŞMAZ (29.11 mükerrer siparişin kökü bu yarıştı).
+      if (insErr.code === "23505") {
+        await db.from("odeme_gecici").delete().eq("token", token);
+        if (paymentId) gorulen.add(paymentId);
+        rapor.push({ token: token.slice(0, 8) + "…", paymentId, sonuc: "zaten var (tekillik kuralı) → gecici silindi" });
+        continue;
+      }
+      rapor.push({ token: token.slice(0, 8) + "…", paymentId, sonuc: "KAYIT HATASI", detay: insErr.message }); continue;
+    }
 
     // Stok düş
     for (const k of kalemleriCoz(g.urunler)) {
