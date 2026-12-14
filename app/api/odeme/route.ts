@@ -12,6 +12,7 @@ import { KAPIDA, KAPIDA_ETIKET, kapidaMi, kapidaUygun, kapidaKomisyonu } from ".
 import { sendHavaleTalimatMaili, sendEldenTeslimMaili, sendKapidaOdemeMaili } from "../../../lib/email";
 import { sepetiAyristir, sepetiKarsilastir, type DbUrun } from "../../../lib/sepetDogrula";
 import { alimLimitiKontrol } from "../../../lib/alimLimiti";
+import { epostaIzniKaydet } from "../../../lib/pazarlamaIzni";
 
 const IYZICO_API_KEY = process.env.IYZICO_API_KEY || "";
 const IYZICO_SECRET_KEY = process.env.IYZICO_SECRET_KEY || "";
@@ -243,6 +244,13 @@ export async function POST(req: NextRequest) {
   // harcanır. Hangisi → odeme_gecici'ye yazılır, odeme/sonuc'ta işaretlenir.
   const kullanilanKuponKod: string | null = hesap.kuponKazandi ? gecerliKuponKod : null;
   const nihaiBonusId: number | null = hesap.kuponKazandi ? null : kullanilanBonusId;
+
+  // KAMPANYA İZNİ (14 Ara 2026) — ödeme adımındaki isteğe bağlı kutu işaretliyse
+  // e-posta onayı kaydedilir (lib/pazarlamaIzni.ts). İşaretsiz = değişiklik yok (ret
+  // değil). Sepet + telefon doğrulamasından GEÇEN istekte yazılır; best-effort.
+  if (body.kampanyaIzni === true && buyer?.email) {
+    await epostaIzniKaydet(supabaseAdmin, buyer.email, ip, "odeme");
+  }
 
   const priceStr = basketTotal.toFixed(2);
   const paidPriceStr = hesap.genelToplam.toFixed(2);

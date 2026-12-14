@@ -21,6 +21,8 @@ export default function Odeme() {
   const [odemeYontemi, setOdemeYontemi] = useState<"kart" | "havale" | "elden" | "kapida-nakit" | "kapida-kart">("kart");
   const [sozlesme, setSozlesme] = useState(false);
   const [aydinlatma, setAydinlatma] = useState(false);
+  // Kampanya izni (14 Ara 2026) — İSTEĞE BAĞLI, varsayılan işaretsiz (ön işaretli onay geçersiz).
+  const [kampanyaIzni, setKampanyaIzni] = useState(false);
   const [hata, setHata] = useState("");
   const [uye, setUye] = useState(false);
   const [bonus, setBonus] = useState<{ tutar: number; min_sepet: number } | null>(null);
@@ -222,7 +224,7 @@ export default function Odeme() {
           "Content-Type": "application/json",
           ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
         },
-        body: JSON.stringify({ items, buyer: { name: form.name, surname: form.surname, email: form.email, phone: form.phone, address: form.ilce ? `${form.address}, ${form.ilce}` : form.address, city: form.city }, ilce: form.ilce, kuponKodu: uygulananKupon?.kod || "", yontem: odemeYontemi, kargoFirmasi, gclid: gclidOku() }),
+        body: JSON.stringify({ items, buyer: { name: form.name, surname: form.surname, email: form.email, phone: form.phone, address: form.ilce ? `${form.address}, ${form.ilce}` : form.address, city: form.city }, ilce: form.ilce, kuponKodu: uygulananKupon?.kod || "", yontem: odemeYontemi, kargoFirmasi, gclid: gclidOku(), kampanyaIzni }),
       });
       const data = await res.json();
       // Sunucu hataları (429 hız limiti, 400 telefon, 500) yöntem dallarından
@@ -524,6 +526,15 @@ export default function Odeme() {
               <span style={{ fontSize: 13, color: "#5C3D2E", lineHeight: 1.6 }}>
                 <Link href="/kvkk" style={{ color: "#E8845A", fontWeight: 700, textDecoration: "none" }}>KVKK Aydınlatma Metni</Link>&apos;ni okudum,{" "}
                 <Link href="/gizlilik" style={{ color: "#E8845A", fontWeight: 700, textDecoration: "none" }}>Gizlilik Politikası</Link>&apos;nı kabul ediyorum. <span style={{ color: "red" }}>*</span>
+              </span>
+            </div>
+            {/* Kampanya izni — isteğe bağlı; siparişi engellemez (handleOde kontrol etmez). */}
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginTop: 14 }}>
+              <input type="checkbox" checked={kampanyaIzni} onChange={e => setKampanyaIzni(e.target.checked)}
+                aria-label="Kampanya e-postası izni"
+                style={{ width: 18, height: 18, marginTop: 2, accentColor: "#E8845A", flexShrink: 0, cursor: "pointer" }} />
+              <span style={{ fontSize: 13, color: "#5C3D2E", lineHeight: 1.6 }}>
+                Kampanya, indirim ve yeniliklerden haberdar olmak için tarafıma e-posta ile ticari elektronik ileti gönderilmesine onay veriyorum. <span style={{ opacity: 0.6 }}>(İsteğe bağlı)</span>
               </span>
             </div>
             {hata && (
