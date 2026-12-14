@@ -504,6 +504,108 @@ export async function sendKuponMaili(p: KuponMailParams): Promise<boolean> {
   }
 }
 
+// ── Toplu kampanya maili (14 Ara 2026) ─────────────────────────────────
+// Admin'in yazdığı kampanya metni + alıcıya özel, tek kullanımlık kupon.
+// Metin paragraf paragraf KAÇIŞLANIR (admin girdisi HTML'e ham girmez).
+// Ret (abonelikten çıkma) bağlantısı + List-Unsubscribe başlığı her mailde var:
+// ticari elektronik iletide ret ibaresi zorunlu (6563 / Yönetmelik).
+export type KampanyaMailParams = {
+  email: string;
+  konu: string;
+  vurgu?: string;          // metnin en üstünde vurgulu tek satır ("2026 fiyatlarında son 15 gün!")
+  paragraflar: string[];   // kullanıcının metni (selamlama dahil), kuponun ÜSTÜNDE
+  kapanis?: string[];      // kuponun ve düğmenin ALTINDA (iyi dilek + imza)
+  kod: string;             // kişiye özel kupon
+  indirimMetni: string;    // "%5 indirim"
+  bitisMetni: string;      // "31.12.2026 23:59'a kadar geçerli"
+  kampanya: string;        // utm_campaign
+};
+
+const RET_ADRESI = ILETISIM.EPOSTA;
+const retLinki = () => `mailto:${RET_ADRESI}?subject=${encodeURIComponent("RET - kampanya e-postalari")}`;
+
+export function buildKampanyaHTML(p: KampanyaMailParams): string {
+  const site = `https://www.evemama.net/?utm_source=eposta&utm_medium=email&utm_campaign=${encodeURIComponent(p.kampanya)}`;
+  const govde = p.paragraflar
+    .map(par => `<p style="margin:0 0 14px 0;color:#374151;font-size:15px;line-height:1.6;">${esc(par)}</p>`)
+    .join("");
+  return `<!DOCTYPE html>
+<html lang="tr"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>${esc(p.konu)}</title></head>
+<body style="margin:0;padding:0;background:#f5f7fa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <div style="max-width:600px;margin:0 auto;background:#fff;">
+    <div style="background:linear-gradient(135deg,#ff6b35 0%,#f7931e 100%);padding:32px 24px;text-align:center;">
+      <h1 style="margin:0;color:#fff;font-size:28px;font-weight:700;">evemama.net</h1>
+      <p style="margin:8px 0 0 0;color:rgba(255,255,255,0.95);font-size:14px;">Evcil dostunuzun dükkanı</p>
+    </div>
+    <div style="padding:28px 24px 8px;">
+      ${p.vurgu ? `<div style="margin:0 0 18px 0;padding:12px 16px;background:#fff7ed;border-left:4px solid #ff6b35;border-radius:8px;font-size:18px;font-weight:800;color:#c2410c;">${esc(p.vurgu)}</div>` : ""}
+      ${govde}
+    </div>
+    <div style="padding:8px 24px 8px;">
+      <div style="border:2px dashed #ff6b35;border-radius:16px;padding:22px 16px;text-align:center;background:#fff7ed;">
+        <div style="font-size:14px;color:#6b7280;margin-bottom:6px;">Size özel indirim kodunuz</div>
+        <div style="font-size:24px;font-weight:800;color:#ff6b35;margin-bottom:10px;">${esc(p.indirimMetni)}</div>
+        <div style="display:inline-block;background:#1a1a1a;color:#fff;font-family:monospace;font-size:21px;font-weight:700;letter-spacing:2px;padding:11px 20px;border-radius:10px;">${esc(p.kod)}</div>
+        <p style="margin:12px 0 0;font-size:13px;color:#6b7280;">Ödeme adımında bu kodu girin · tek kullanımlık · yalnız bu e-posta adresiyle geçerli</p>
+        <p style="margin:4px 0 0;font-size:13px;color:#9ca3af;">${esc(p.bitisMetni)}</p>
+      </div>
+    </div>
+    <div style="padding:16px 24px 28px;text-align:center;">
+      <a href="${site}" style="display:inline-block;padding:14px 32px;background:#ff6b35;color:#fff;text-decoration:none;border-radius:10px;font-weight:700;font-size:15px;">evemama.net'e Git →</a>
+    </div>
+    ${(p.kapanis || []).length ? `<div style="padding:0 24px 24px;">${(p.kapanis || []).map(par => `<p style="margin:0 0 10px 0;color:#374151;font-size:15px;line-height:1.6;">${esc(par)}</p>`).join("")}</div>` : ""}
+    <div style="padding:20px 24px;background:#f9fafb;text-align:center;border-top:1px solid #eee;">
+      <p style="margin:0 0 8px 0;font-size:13px;color:#666;">Sorularınız için bize ulaşın:</p>
+      <p style="margin:0;font-size:14px;color:#333;"><a href="${ILETISIM.WHATSAPP_LINK}" style="color:#25D366;text-decoration:none;font-weight:600;">WhatsApp: ${ILETISIM.WHATSAPP}</a></p>
+    </div>
+    <div style="padding:18px 24px;text-align:center;background:#1a1a1a;color:#9ca3af;font-size:12px;line-height:1.6;">
+      <p style="margin:0 0 6px 0;">evemama.net — Evcil Dostunuzun Dükkanı · ${ILETISIM.EPOSTA}</p>
+      <p style="margin:0 0 6px 0;">Bu e-postayı evemama.net üyesi olduğunuz için aldınız. Kampanya e-postası almak istemiyorsanız <a href="${retLinki()}" style="color:#d1d5db;text-decoration:underline;">buraya tıklayarak</a> ret bildiriminde bulunabilirsiniz.</p>
+      <p style="margin:0;">© ${new Date().getFullYear()} Tüm hakları saklıdır.</p>
+    </div>
+  </div>
+</body></html>`;
+}
+
+function buildKampanyaText(p: KampanyaMailParams): string {
+  return [
+    ...(p.vurgu ? [p.vurgu, ""] : []),
+    ...p.paragraflar.flatMap(par => [par, ""]),
+    `Size özel ${p.indirimMetni} kodunuz: ${p.kod}`,
+    `Ödeme adımında girin; tek kullanımlık, yalnız bu e-posta adresiyle geçerli. ${p.bitisMetni}`, "",
+    "https://www.evemama.net", "",
+    ...(p.kapanis || []).flatMap(par => [par, ""]),
+    `Kampanya e-postası almak istemiyorsanız ${RET_ADRESI} adresine "RET" yazarak bildirebilirsiniz.`,
+  ].join("\n");
+}
+
+/** Hata ayrıntısını da döner — toplu gönderimde günlük kota (429) gibi durumlar ayırt edilsin. */
+export async function sendKampanyaMaili(p: KampanyaMailParams): Promise<{ ok: boolean; hata?: string }> {
+  const client = getResend();
+  if (!client) return { ok: false, hata: "RESEND_API_KEY tanımlı değil" };
+  if (!p.email) return { ok: false, hata: "e-posta yok" };
+  try {
+    const { data, error } = await client.emails.send({
+      from: FROM_EMAIL,
+      to: p.email,
+      replyTo: ILETISIM.EPOSTA,
+      subject: p.konu,
+      html: buildKampanyaHTML(p),
+      text: buildKampanyaText(p),
+      headers: { "List-Unsubscribe": `<${retLinki()}>` },
+    });
+    if (error) {
+      console.error("[email] kampanya maili hatasi:", { email: p.email, error });
+      return { ok: false, hata: error.message || String(error.name || "gönderilemedi") };
+    }
+    return { ok: Boolean(data?.id) };
+  } catch (err) {
+    const hata = err instanceof Error ? err.message : String(err);
+    console.error("[email] kampanya maili exception:", { email: p.email, hata });
+    return { ok: false, hata };
+  }
+}
+
 // ── Terk edilmiş sepet hatırlatma maili ────────────────────────────────
 // Admin "Terk Edilen Sepetler" sayfasından, ödemesini tamamlamamış
 // müşterilere sepet hatırlatması + indirim kuponu gönderir.

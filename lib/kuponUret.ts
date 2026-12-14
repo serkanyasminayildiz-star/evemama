@@ -29,10 +29,11 @@ export async function kisiselKuponOlustur(
   sablon: KuponSablon,
   email: string,
   gunGecerli = 30,
+  bitisISO?: string, // verilirse gunGecerli yerine bu kesin son kullanım anı (kampanya bitişi)
 ): Promise<string | null> {
   const hedef = String(email || "").trim().toLocaleLowerCase("tr-TR");
   if (!hedef) return null;
-  const bitis = new Date(Date.now() + gunGecerli * 24 * 60 * 60 * 1000).toISOString();
+  const bitis = bitisISO || new Date(Date.now() + gunGecerli * 24 * 60 * 60 * 1000).toISOString();
 
   // Çakışma olasılığı yok denecek kadar düşük (32^6 ≈ 1 milyar) ama kod
   // benzersiz olmak ZORUNDA — bir kez yeniden dener.
