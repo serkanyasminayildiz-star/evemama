@@ -10,6 +10,7 @@ import Kargo from "./components/Kargo";
 import SiteAyarlari from "./components/SiteAyarlari";
 import Kuponlar from "./components/Kuponlar";
 import Markalar from "./components/Markalar";
+import MarkaSecici, { markaAnahtari, type MarkaOlusturSonuc } from "./components/MarkaSecici";
 import Kategoriler from "./components/Kategoriler";
 import Blog from "./components/Blog";
 import Uyeler from "./components/Uyeler";
@@ -663,6 +664,24 @@ export default function Admin() {
     goster("✅ Marka eklendi");
   };
 
+  // Ürün formundaki satır içi "➕ Yeni marka ekle…" (MarkaSecici). Aynı marka varsa
+  // (harf/boşluk/"&amp;" farkı dahil) yenisi AÇILMAZ, mevcut olan döner.
+  const markaOlustur = async (adHam: string): Promise<MarkaOlusturSonuc> => {
+    const ad = adHam.replace(/\s+/g, " ").trim();
+    const anahtar = markaAnahtari(ad);
+    if (!anahtar) return { hata: "Geçerli bir marka adı yazın." };
+    const mevcut = markalar.find(m => markaAnahtari(m.ad) === anahtar);
+    if (mevcut) return { marka: mevcut, mevcut: true };
+    const taban = slugUret(ad) || "marka";
+    let slug = taban;
+    for (let n = 2; markalar.some(m => m.slug === slug); n++) slug = `${taban}-${n}`;
+    const { data, error } = await adminYaz("markalar", "insert", { veri: { ad, slug, aktif: true } });
+    const yeni = (data?.[0] ?? null) as unknown as Marka | null;
+    if (error || !yeni) return { hata: error?.message || "Marka eklenemedi." };
+    setMarkalar(prev => [...prev, yeni].sort((a, b) => a.ad.localeCompare(b.ad, "tr")));
+    return { marka: yeni };
+  };
+
   const markaGuncelle = async () => {
     if (!duzenleMarka) return;
     const { error } = await adminYaz("markalar", "update", { veri: { ad: duzenleMarka.ad, slug: duzenleMarka.slug }, filtre: { id: duzenleMarka.id } });
@@ -949,10 +968,8 @@ export default function Admin() {
               </div>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 700, color: "#5C3D2E", opacity: 0.7, display: "block", marginBottom: 5 }}>Marka</label>
-                <select value={duzenleUrun.marka_id || ""} onChange={e => setDuzenleUrun({ ...duzenleUrun, marka_id: e.target.value })} style={s}>
-                  <option value="">— Seçin —</option>
-                  {markalar.map(m => <option key={m.id} value={m.id}>{m.ad}</option>)}
-                </select>
+                <MarkaSecici value={duzenleUrun.marka_id} onChange={id => setDuzenleUrun({ ...duzenleUrun, marka_id: id })}
+                  markalar={markalar} markaOlustur={markaOlustur} style={s} />
               </div>
               <div>
                 <label style={{ fontSize: 12, fontWeight: 700, color: "#5C3D2E", opacity: 0.7, display: "block", marginBottom: 5 }}>Etiket</label>
@@ -1161,7 +1178,7 @@ export default function Admin() {
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: mobil ? "1fr 1fr" : "1fr 1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
                   <div><label style={{ fontSize: 11, fontWeight: 700, color: "#5C3D2E", opacity: 0.6, display: "block", marginBottom: 4 }}>KATEGORİ</label><select value={yeniUrun.kategori_id} onChange={e => setYeniUrun({ ...yeniUrun, kategori_id: e.target.value })} style={s}><option value="">Seçin</option>{kategoriler.map(k => <option key={k.id} value={k.id}>{k.ust_kategori_id ? "└ " : ""}{k.ad}</option>)}</select></div>
-                  <div><label style={{ fontSize: 11, fontWeight: 700, color: "#5C3D2E", opacity: 0.6, display: "block", marginBottom: 4 }}>MARKA</label><select value={yeniUrun.marka_id} onChange={e => setYeniUrun({ ...yeniUrun, marka_id: e.target.value })} style={s}><option value="">Seçin</option>{markalar.map(m => <option key={m.id} value={m.id}>{m.ad}</option>)}</select></div>
+                  <div><label style={{ fontSize: 11, fontWeight: 700, color: "#5C3D2E", opacity: 0.6, display: "block", marginBottom: 4 }}>MARKA</label><MarkaSecici value={yeniUrun.marka_id} onChange={id => setYeniUrun({ ...yeniUrun, marka_id: id })} markalar={markalar} markaOlustur={markaOlustur} style={s} /></div>
                   <div><label style={{ fontSize: 11, fontWeight: 700, color: "#5C3D2E", opacity: 0.6, display: "block", marginBottom: 4 }}>ETİKET</label><select value={yeniUrun.etiket} onChange={e => setYeniUrun({ ...yeniUrun, etiket: e.target.value })} style={s}><option value="">Yok</option><option value="yeni">🆕 Yeni</option><option value="indirim">💥 İndirim</option><option value="cok-satan">⭐ Çok Satan</option><option value="kampanya">🏷️ Kampanya</option><option value="son-stok">⚠️ Son Stok</option></select></div>
                   <div><label style={{ fontSize: 11, fontWeight: 700, color: "#5C3D2E", opacity: 0.6, display: "block", marginBottom: 4 }}>GTIN / BARKOD <span style={{ opacity: 0.5 }}>(opsiyonel)</span></label><input type="text" autoComplete="off" placeholder="örn: 8690000000001" value={yeniUrun.gtin} onChange={e => setYeniUrun({ ...yeniUrun, gtin: e.target.value })} style={s} /></div>
                 </div>
