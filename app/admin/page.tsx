@@ -670,7 +670,9 @@ export default function Admin() {
     const ad = adHam.replace(/\s+/g, " ").trim();
     const anahtar = markaAnahtari(ad);
     if (!anahtar) return { hata: "Geçerli bir marka adı yazın." };
-    const mevcut = markalar.find(m => markaAnahtari(m.ad) === anahtar);
+    // Aynı adlı aktif kayıt öncelikli (birleştirilip pasife alınmış eski kayıt seçilmesin).
+    const ayni = markalar.filter(m => markaAnahtari(m.ad) === anahtar);
+    const mevcut = ayni.find(m => m.aktif !== false) || ayni[0];
     if (mevcut) return { marka: mevcut, mevcut: true };
     const taban = slugUret(ad) || "marka";
     let slug = taban;
