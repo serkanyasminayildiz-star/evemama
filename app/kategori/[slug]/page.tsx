@@ -12,11 +12,12 @@ import { supabase } from "../../../lib/supabase";
 import KategoriClient from "./KategoriClient";
 import { kategoriSeo } from "./seoIcerik";
 import { altAgacIdleri, slugIleBul } from "../../../lib/kategoriAgac";
+import { resmiDistributorMu } from "../../../lib/resmiDistributor";
 
 export const dynamic = "force-dynamic";
 
 type Kategori = { id: number | string; ad: string; slug: string; ust_kategori_id?: number | string | null };
-type Urun = { id: number | string; ad: string; slug: string; fiyat: number; indirimli_fiyat?: number | null; resim_url?: string | null; stok?: number | null };
+type Urun = { id: number | string; ad: string; slug: string; fiyat: number; indirimli_fiyat?: number | null; resim_url?: string | null; stok?: number | null; etiket?: string | null };
 
 // Kategori tablosunun TAMAMI — 72 satır, tek sorgu. React cache() ile aynı
 // istek içinde generateMetadata + sayfa arasında PAYLAŞILIR (eskiden ikisi ayrı
@@ -50,12 +51,13 @@ async function altKategorilerVeUrunler(katId: Kategori["id"]): Promise<Urun[]> {
 
   const { data: urunler } = await supabase
     .from("urunler")
-    .select("id, ad, slug, fiyat, indirimli_fiyat, resim_url, stok")
+    .select("id, ad, slug, fiyat, indirimli_fiyat, resim_url, stok, etiket")
     .in("kategori_id", tumIdler)
     .neq("aktif", false)
     .gt("fiyat", 0)
     .limit(100); // ItemList'te 100 urun yeterli — Google ilk N'i okuyor.
-  return (urunler as unknown as Urun[]) || [];
+  // Resmi distribütör kopyaları noindex → ItemList'e girmez (lib/resmiDistributor.ts)
+  return ((urunler as unknown as Urun[]) || []).filter(u => !resmiDistributorMu(u));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {

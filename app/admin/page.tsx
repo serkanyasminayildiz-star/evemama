@@ -783,6 +783,7 @@ export default function Admin() {
     kampanya: { bg: "#F3E5F5", color: "#6A1B9A" },
     "onerilir": { bg: "#E8F5E9", color: "#2E7D32" },
     "son-stok": { bg: "#FFF3E0", color: "#E65100" },
+    "resmi-distributor": { bg: "#EAF1FB", color: "#1F4E8C" },
   };
 
   return (
@@ -983,6 +984,7 @@ export default function Admin() {
                   <option value="kampanya">🏷️ Kampanya</option>
                   <option value="onerilir">👍 Önerilir</option>
                   <option value="son-stok">⚠️ Son Stok</option>
+                  <option value="resmi-distributor">🏛️ Resmi Distribütör</option>
                 </select>
               </div>
               <div style={{ gridColumn: "1/-1" }}>
@@ -1181,7 +1183,7 @@ export default function Admin() {
                 <div style={{ display: "grid", gridTemplateColumns: mobil ? "1fr 1fr" : "1fr 1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
                   <div><label style={{ fontSize: 11, fontWeight: 700, color: "#5C3D2E", opacity: 0.6, display: "block", marginBottom: 4 }}>KATEGORİ</label><select value={yeniUrun.kategori_id} onChange={e => setYeniUrun({ ...yeniUrun, kategori_id: e.target.value })} style={s}><option value="">Seçin</option>{kategoriler.map(k => <option key={k.id} value={k.id}>{k.ust_kategori_id ? "└ " : ""}{k.ad}</option>)}</select></div>
                   <div><label style={{ fontSize: 11, fontWeight: 700, color: "#5C3D2E", opacity: 0.6, display: "block", marginBottom: 4 }}>MARKA</label><MarkaSecici value={yeniUrun.marka_id} onChange={id => setYeniUrun({ ...yeniUrun, marka_id: id })} markalar={markalar} markaOlustur={markaOlustur} style={s} /></div>
-                  <div><label style={{ fontSize: 11, fontWeight: 700, color: "#5C3D2E", opacity: 0.6, display: "block", marginBottom: 4 }}>ETİKET</label><select value={yeniUrun.etiket} onChange={e => setYeniUrun({ ...yeniUrun, etiket: e.target.value })} style={s}><option value="">Yok</option><option value="yeni">🆕 Yeni</option><option value="indirim">💥 İndirim</option><option value="cok-satan">⭐ Çok Satan</option><option value="kampanya">🏷️ Kampanya</option><option value="son-stok">⚠️ Son Stok</option></select></div>
+                  <div><label style={{ fontSize: 11, fontWeight: 700, color: "#5C3D2E", opacity: 0.6, display: "block", marginBottom: 4 }}>ETİKET</label><select value={yeniUrun.etiket} onChange={e => setYeniUrun({ ...yeniUrun, etiket: e.target.value })} style={s}><option value="">Yok</option><option value="yeni">🆕 Yeni</option><option value="indirim">💥 İndirim</option><option value="cok-satan">⭐ Çok Satan</option><option value="kampanya">🏷️ Kampanya</option><option value="son-stok">⚠️ Son Stok</option><option value="resmi-distributor">🏛️ Resmi Distribütör</option></select></div>
                   <div><label style={{ fontSize: 11, fontWeight: 700, color: "#5C3D2E", opacity: 0.6, display: "block", marginBottom: 4 }}>GTIN / BARKOD <span style={{ opacity: 0.5 }}>(opsiyonel)</span></label><input type="text" autoComplete="off" placeholder="örn: 8690000000001" value={yeniUrun.gtin} onChange={e => setYeniUrun({ ...yeniUrun, gtin: e.target.value })} style={s} /></div>
                 </div>
                 <div style={{ marginBottom: 10 }}>
@@ -1264,7 +1266,7 @@ export default function Admin() {
                 {(topluIslem.tip === "fiyat_yuzde" || topluIslem.tip === "indirim_yuzde") && <input type="number" placeholder="% ör: 10 veya -10" value={topluIslem.deger} onChange={e => setTopluIslem({ ...topluIslem, deger: e.target.value })} style={{ ...fltSelect, width: 160 }} />}
                 {topluIslem.tip === "fiyat_tl" && <input type="number" placeholder="₺ ör: 50 veya -50" value={topluIslem.deger} onChange={e => setTopluIslem({ ...topluIslem, deger: e.target.value })} style={{ ...fltSelect, width: 160 }} />}
                 {topluIslem.tip === "stok_sifirla" && <input type="number" placeholder="Stok adedi" value={topluIslem.deger} onChange={e => setTopluIslem({ ...topluIslem, deger: e.target.value })} style={{ ...fltSelect, width: 130 }} />}
-                {topluIslem.tip === "etiket" && <select value={topluIslem.etiket} onChange={e => setTopluIslem({ ...topluIslem, etiket: e.target.value })} style={fltSelect}><option value="">Etiket Seçin</option><option value="yeni">🆕 Yeni</option><option value="indirim">💥 İndirim</option><option value="cok-satan">⭐ Çok Satan</option><option value="kampanya">🏷️ Kampanya</option><option value="son-stok">⚠️ Son Stok</option></select>}
+                {topluIslem.tip === "etiket" && <select value={topluIslem.etiket} onChange={e => setTopluIslem({ ...topluIslem, etiket: e.target.value })} style={fltSelect}><option value="">Etiket Seçin</option><option value="yeni">🆕 Yeni</option><option value="indirim">💥 İndirim</option><option value="cok-satan">⭐ Çok Satan</option><option value="kampanya">🏷️ Kampanya</option><option value="son-stok">⚠️ Son Stok</option><option value="resmi-distributor">🏛️ Resmi Distribütör</option></select>}
                 <button onClick={topluIslemUygula} disabled={seciliUrunler.length === 0} style={{ ...btn(seciliUrunler.length === 0 ? "#ccc" : topluIslem.tip === "sil" ? "#C62828" : "#E8845A"), padding: "9px 18px" }}>
                   {topluIslem.tip === "sil" ? "🗑️ Seçilileri Sil" : "✅ Uygula"}
                 </button>

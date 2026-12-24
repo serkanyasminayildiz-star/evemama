@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { supabase } from "../../lib/supabase";
 import { useCart } from "../../context/CartContext";
+import ResmiDistributorRozeti from "../components/ResmiDistributorRozeti";
+import { resmiDistributorMu } from "../../lib/resmiDistributor";
 
 // Kampanyalar: indirimli_fiyat'ı dolu ve gerçekten indirimli (ind < fiyat) TÜM
 // aktif ürünler. Sıralama: önce stoktakiler, sonra indirim yüzdesi (büyük → küçük).
@@ -16,6 +18,7 @@ type Urun = {
   indirimli_fiyat: number | null;
   stok: number;
   resim_url: string | null;
+  etiket?: string | null;
   markalar: { ad: string } | null;
 };
 
@@ -33,7 +36,7 @@ export default function Kampanyalar() {
   useEffect(() => {
     supabase
       .from("urunler")
-      .select("id, ad, slug, fiyat, indirimli_fiyat, stok, resim_url, markalar(ad)")
+      .select("id, ad, slug, fiyat, indirimli_fiyat, stok, resim_url, etiket, markalar(ad)")
       .eq("aktif", true)
       .not("indirimli_fiyat", "is", null)
       .then(({ data, error }) => {
@@ -140,6 +143,7 @@ export default function Kampanyalar() {
                   </div>
                   <div style={{ padding: "10px 12px 6px" }}>
                     {urun.markalar && <div style={{ fontSize: 9, fontWeight: 700, color: "#8BAF8E", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 3 }}>{urun.markalar.ad}</div>}
+                    {resmiDistributorMu(urun) && <ResmiDistributorRozeti kucuk />}
                     <div style={{ fontFamily: "Georgia, serif", fontSize: 13, fontWeight: 700, color: "#5C3D2E", lineHeight: 1.3 }}>{urun.ad.substring(0, 50)}{urun.ad.length > 50 ? "..." : ""}</div>
                   </div>
                 </Link>

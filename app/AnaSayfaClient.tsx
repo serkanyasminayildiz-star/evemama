@@ -10,6 +10,8 @@ import { useCart } from "../context/CartContext";
 import type { User } from "@supabase/supabase-js";
 import KumbaraWidget from "./components/KumbaraWidget";
 import MesaiBilgisi from "./components/MesaiBilgisi";
+import ResmiDistributorRozeti from "./components/ResmiDistributorRozeti";
+import { resmiDistributorMu } from "../lib/resmiDistributor";
 
 // Hero görselindeki yazılar resmin içinde — ekran okuyucu ve arama motoru için
 // aynı mesaj metin olarak (masaüstü/mobil görselin ortak içeriği).
@@ -28,6 +30,7 @@ type Urun = {
   markalar?: { ad: string } | null;
   kategoriler?: { id?: number; ad?: string; slug?: string } | null;
   oncelikli?: boolean | null;
+  etiket?: string | null;
 };
 type Kategori = {
   id: number;
@@ -129,7 +132,7 @@ export default function AnaSayfaClient() {
       // Eskiden `select *` hiç gösterilmeyen açıklama metinlerini de çekiyordu.
       // Ölçüm (24.11, 611 ürün): 721 KB → 297 KB (%59 az), sıra aynı, alan farkı 0.
       // Yeni alan kullanılacaksa önce `Urun` tipine, sonra BURAYA ekle.
-      .select("id, ad, slug, fiyat, indirimli_fiyat, resim_url, stok, oncelikli, markalar(ad), kategoriler(id, ad, slug)")
+      .select("id, ad, slug, fiyat, indirimli_fiyat, resim_url, stok, oncelikli, etiket, markalar(ad), kategoriler(id, ad, slug)")
       // Limit yuksek tutulur ki TUM aktif+stoktaki urunler dataset'e gelsin;
       // memory'de One Cikanlar (oncelikli) + Kedi + Kopek listelerine ayrilir.
       .neq("aktif", false).gt("stok", 0).limit(1000)
@@ -250,6 +253,7 @@ export default function AnaSayfaClient() {
           </div>
           <div style={{ padding: "12px 14px 8px" }}>
             {urun.markalar && <div style={{ fontSize: 10, fontWeight: 700, color: "#8BAF8E", textTransform: "uppercase", marginBottom: 3 }}>{urun.markalar.ad}</div>}
+            {resmiDistributorMu(urun) && <ResmiDistributorRozeti kucuk />}
             <div style={{ fontFamily: "Georgia,serif", fontSize: 13, fontWeight: 700, color: "#5C3D2E", lineHeight: 1.35 }}>{urun.ad.substring(0, 45)}{urun.ad.length > 45 ? "..." : ""}</div>
           </div>
         </Link>
@@ -586,7 +590,7 @@ export default function AnaSayfaClient() {
                     {u.resim_url && <Image src={u.resim_url} alt={u.ad} fill sizes="42px" style={{ objectFit: "contain", padding: 3, mixBlendMode: "multiply" }} />}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    {u.markalar && <div style={{ fontSize: 10, fontWeight: 700, color: "#8BAF8E", textTransform: "uppercase" }}>{u.markalar.ad}</div>}
+                    {u.markalar && <div style={{ fontSize: 10, fontWeight: 700, color: "#8BAF8E", textTransform: "uppercase" }}>{u.markalar.ad}{resmiDistributorMu(u) ? " · Resmi Distribütör" : ""}</div>}
                     <div style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.ad}</div>
                   </div>
                   <div style={{ fontFamily: "Georgia,serif", fontSize: 14, fontWeight: 700, color: "#E8845A", flexShrink: 0 }}>₺{(parseFloat(u.indirimli_fiyat || u.fiyat) || 0).toFixed(2)}</div>

@@ -7,6 +7,7 @@ export const revalidate = 0;
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { entityCoz, cimriBaslik, cimriMarka, markaTemiz } from "../../lib/cimriBaslik";
+import { resmiDistributorMu } from "../../lib/resmiDistributor";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -106,6 +107,7 @@ export async function GET() {
     stok: number | string | null; gtin: string | null; barkod?: string | null;
     resim_url: string | null; resimler: string[] | null; oncelikli: boolean | null;
     kisa_aciklama?: string; aciklama?: string;
+    etiket?: string | null;
     kategoriler: { ad: string } | null; markalar: { ad: string } | null;
   };
   const urunler: UrunSatir[] = [];
@@ -113,7 +115,7 @@ export async function GET() {
     const { data, error } = await supabase
       .from("urunler")
       // YALNIZ FEED'DE KULLANILAN ALANLAR (24.11) — açıklama metinleri taşınmaz.
-      .select("id, ad, slug, fiyat, indirimli_fiyat, stok, gtin, resim_url, resimler, oncelikli, kisa_aciklama, kategoriler(ad), markalar(ad)")
+      .select("id, ad, slug, fiyat, indirimli_fiyat, stok, gtin, resim_url, resimler, oncelikli, etiket, kisa_aciklama, kategoriler(ad), markalar(ad)")
       .eq("aktif", true)
       .gt("fiyat", 0)
       .order("id", { ascending: true })
@@ -127,7 +129,8 @@ export async function GET() {
   // başındaki markayı bu listeden tanır (yanlış marka atamasını düzeltir).
   const bilinenMarkalar = Array.from(new Set(urunler.map(u => markaTemiz(u.markalar?.ad)).filter(Boolean)));
 
-  const items = (urunler || []).map(u => {
+  // Resmi distribütör kopya ilanları akışa girmez (aynı ürün iki fiyatla gitmesin) — lib/resmiDistributor.ts
+  const items = (urunler || []).filter(u => !resmiDistributorMu(u)).map(u => {
     // String() sarma: Supabase sayısal kolonu number döner, parseFloat string
     // bekler (tip önceden 'any' olduğu için derleyici görmüyordu). Runtime AYNI.
     const normalFiyat = parseFloat(String(u.fiyat || 0));

@@ -5,6 +5,8 @@ import Image from "next/image";
 import { useParams } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
 import { useCart } from "../../../context/CartContext";
+import ResmiDistributorRozeti from "../../components/ResmiDistributorRozeti";
+import { resmiDistributorMu } from "../../../lib/resmiDistributor";
 import { kategoriSeo } from "./seoIcerik";
 import { altAgacIdleri, cocuklar, slugIleBul } from "../../../lib/kategoriAgac";
 
@@ -16,6 +18,7 @@ type Urun = {
   indirimli_fiyat?: number | null;
   resim_url?: string | null;
   stok?: number | null;
+  etiket?: string | null;
   markalar?: { ad: string } | null;
   kategoriler?: { ad?: string; slug?: string } | null;
 };
@@ -93,7 +96,7 @@ export default function KategoriClient() {
         // bitirip veritabanını kilitledi; en büyük tüketici bu sorguydu.
         // Yeni alan kullanılacaksa önce `Urun` tipine, sonra BURAYA ekle.
         const { data: urunData, error: urErr } = await supabase.from("urunler")
-          .select("id, ad, slug, fiyat, indirimli_fiyat, resim_url, stok, markalar(ad), kategoriler(ad, slug)")
+          .select("id, ad, slug, fiyat, indirimli_fiyat, resim_url, stok, etiket, markalar(ad), kategoriler(ad, slug)")
           .in("kategori_id", tumIdler)
           .neq("aktif", false)
           .limit(1000);
@@ -329,6 +332,7 @@ export default function KategoriClient() {
                     </div>
                     <div style={{ padding: "10px 12px 6px" }}>
                       {urun.markalar && <div style={{ fontSize: 9, fontWeight: 700, color: "#8BAF8E", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 3 }}>{urun.markalar.ad}</div>}
+                      {resmiDistributorMu(urun) && <ResmiDistributorRozeti kucuk />}
                       <div style={{ fontFamily: "Georgia, serif", fontSize: 13, fontWeight: 700, color: "#5C3D2E", lineHeight: 1.3 }}>{urun.ad.substring(0, 50)}{urun.ad.length > 50 ? "..." : ""}</div>
                     </div>
                   </Link>

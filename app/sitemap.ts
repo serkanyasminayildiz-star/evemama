@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { MetadataRoute } from "next";
 import { blogYazilari } from "./blog/yazilar";
+import { resmiDistributorMu } from "../lib/resmiDistributor";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -20,11 +21,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // SAYFALAMA ŞART: PostgREST max 1000 satır döner, .limit(1000) aşamaz.
   // Katalog 2.120 ürüne çıkınca sitemap'te 1.120 ürün EKSİKti → Google o
   // ürünleri organik aramada indeksleyemiyordu.
-  type UrunSatir = { slug: string; updated_at: string | null };
+  type UrunSatir = { slug: string; updated_at: string | null; etiket?: string | null };
   const urunler: UrunSatir[] = [];
   for (let bas = 0; bas < 20000; bas += 1000) {
     const { data, error } = await supabase
-      .from("urunler").select("slug, updated_at")
+      .from("urunler").select("slug, updated_at, etiket")
       .eq("aktif", true).gt("fiyat", 0)
       .order("id", { ascending: true })
       .range(bas, bas + 999);
@@ -36,7 +37,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const now = new Date();
 
-  const urunUrls = (urunler || []).map(u => ({
+  // Resmi distribütör kopya ilanları noindex → sitemap'e girmez (lib/resmiDistributor.ts)
+  const urunUrls = (urunler || []).filter(u => !resmiDistributorMu(u)).map(u => ({
     url: `${BASE}/urun/${u.slug}`,
     lastModified: u.updated_at ? new Date(u.updated_at) : now,
     changeFrequency: "weekly" as const,

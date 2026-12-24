@@ -9,6 +9,7 @@
 // model adı SABİT + try/catch'siz bırakılırsa emeklilikte opak "bağlantı hatası"
 // olur → burada hata mesajı sunucu loguna AYNEN yazılır, istemciye dostça mesaj gider.
 import { createClient } from "@supabase/supabase-js";
+import { resmiDistributorMu } from "./resmiDistributor";
 
 const CLAUDE_MODEL = "claude-haiku-4-5";
 
@@ -63,14 +64,15 @@ function formulAnahtari(ad: string): string {
 export async function adaylariGetir(tur: "kedi" | "kopek"): Promise<AsistanUrun[]> {
   const { data, error } = await sb()
     .from("urunler")
-    .select("id, ad, slug, fiyat, indirimli_fiyat, stok, resim_url, oncelikli, kategoriler(ad, slug)")
+    .select("id, ad, slug, fiyat, indirimli_fiyat, stok, resim_url, oncelikli, etiket, kategoriler(ad, slug)")
     .eq("aktif", true)
     .gt("stok", 0);
   if (error) throw new Error("ürünler okunamadı: " + error.message);
   const anahtar = tur === "kedi" ? "kedi" : "köpek";
   const slugAnahtar = tur === "kedi" ? "kedi" : "kopek";
-  return ((data || []) as unknown as Array<AsistanUrun & { kategoriler: { ad: string; slug: string } | null }>)
+  return ((data || []) as unknown as Array<AsistanUrun & { etiket?: string | null; kategoriler: { ad: string; slug: string } | null }>)
     .filter(u => {
+      if (resmiDistributorMu(u)) return false; // kopya ilan önerilmez (aynı ürün iki kez çıkmasın)
       const kat = u.kategoriler;
       return (
         iceriyor(u.ad, anahtar) ||

@@ -1,5 +1,7 @@
 "use client";
 import OdemeLogolari from "../../components/OdemeLogolari";
+import ResmiDistributorRozeti from "../../components/ResmiDistributorRozeti";
+import { resmiDistributorMu } from "../../../lib/resmiDistributor";
 import Link from "next/link";
 import { ELDEN_TESLIMAT } from "../../../lib/eldenTeslimat";
 import { useEffect, useState, useRef } from "react";
@@ -16,6 +18,7 @@ export type UrunDetay = {
   stok: number; resim_url?: string | null; resimler?: string[] | null;
   kisa_aciklama?: string | null; aciklama?: string | null;
   kategori_id?: number | null;
+  etiket?: string | null;
   markalar?: { ad: string } | null;
   kategoriler?: { ad: string; slug: string } | null;
 };
@@ -288,6 +291,8 @@ export default function UrunDetayClient({ initialUrun = null }: { initialUrun?: 
           )}
 
           <h1 style={{ fontFamily: "Georgia, serif", fontSize: 24, fontWeight: 700, color: "#5C3D2E", marginBottom: 12, lineHeight: 1.3 }}>{urun.ad}</h1>
+
+          {resmiDistributorMu(urun) && <ResmiDistributorRozeti marka={urun.markalar?.ad} />}
 
           {yorumlar.length > 0 ? (
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>

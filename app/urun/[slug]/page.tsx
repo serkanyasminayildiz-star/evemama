@@ -12,6 +12,7 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { supabase } from "../../../lib/supabase";
+import { resmiDistributorMu } from "../../../lib/resmiDistributor";
 import UrunDetayClient, { type UrunDetay } from "./UrunDetayClient";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,7 @@ type UrunRow = {
   stok: number | null;
   kisa_aciklama: string | null;
   resim_url: string | null;
+  etiket?: string | null;
   markalar?: { ad: string } | null;
   kategoriler?: { ad: string; slug: string } | null;
 };
@@ -89,6 +91,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: `${urun.ad} — ₺${fiyat}`,
     description: urun.kisa_aciklama || urun.ad,
+    // Resmi distribütör kopya ilanı = asıl ürün sayfasının kopyası → indekslenmez
+    // (bkz. lib/resmiDistributor.ts). Asıl sayfanın SEO'su etkilenmez.
+    ...(resmiDistributorMu(urun) ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: urun.ad,
       description: urun.kisa_aciklama || urun.ad,

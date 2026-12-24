@@ -6,6 +6,7 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { resmiDistributorMu } from "../../lib/resmiDistributor";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -143,6 +144,7 @@ export async function GET() {
     fiyat: number | string; indirimli_fiyat: number | string | null;
     stok: number | string | null; gtin: string | null;
     resim_url: string | null; resimler: string[] | null; oncelikli: boolean | null;
+    etiket?: string | null;
     kategoriler: { ad: string } | null; markalar: { ad: string } | null;
   };
   const urunler: UrunSatir[] = [];
@@ -150,7 +152,7 @@ export async function GET() {
     const { data, error } = await supabase
       .from("urunler")
       // YALNIZ FEED'DE KULLANILAN ALANLAR (24.11) — açıklama metinleri taşınmaz.
-      .select("id, ad, slug, fiyat, indirimli_fiyat, stok, gtin, resim_url, resimler, oncelikli, kisa_aciklama, kategoriler(ad), markalar(ad)")
+      .select("id, ad, slug, fiyat, indirimli_fiyat, stok, gtin, resim_url, resimler, oncelikli, etiket, kisa_aciklama, kategoriler(ad), markalar(ad)")
       .eq("aktif", true)
       .gt("fiyat", 0)
       .order("id", { ascending: true })
@@ -160,7 +162,8 @@ export async function GET() {
     if (!data || data.length < 1000) break;
   }
 
-  const entries = (urunler || []).map(u => {
+  // Resmi distribütör kopya ilanları akışa girmez (aynı ürün iki fiyatla gitmesin) — lib/resmiDistributor.ts
+  const entries = (urunler || []).filter(u => !resmiDistributorMu(u)).map(u => {
     // String() sarma: Supabase sayısal kolonları number döner, parseFloat string
     // bekler (eski kodda tip 'any' olduğu için derleyici görmüyordu). Runtime AYNI.
     const fiyat = parseFloat(String(u.indirimli_fiyat || u.fiyat || 0));
